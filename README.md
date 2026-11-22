@@ -1,7 +1,7 @@
-# JAG Gather Share Grow
+# JAG
 
-JAG Gather Share Grow is a community platform for Haramaya University students
-to share experiences, advice, photos, audio, and videos.
+JAG  is a community platform for Haramaya University students
+to share experiences and  advice by text,audio, and youtube link for videos .
 
 ## Tech stack
 
