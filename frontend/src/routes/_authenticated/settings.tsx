@@ -1,12 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Camera } from "lucide-react";
+import { Camera, ExternalLink, MessageCircle, Unlink } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth, useMyProfile } from "@/lib/auth";
 import { uploadFile } from "@/lib/media";
 import { saveMyProfile } from "@/lib/app.functions";
+import {
+  createTelegramLinkCode,
+  getMyTelegramStatus,
+  unlinkTelegramAccount,
+} from "@/lib/admin.functions";
 import { IMAGE_TYPES, validateFile } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +50,10 @@ function Settings() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const saveProfile = useServerFn(saveMyProfile);
+  const loadTelegram = useServerFn(getMyTelegramStatus);
+  const generateLinkCode = useServerFn(createTelegramLinkCode);
+  const unlinkTelegram = useServerFn(unlinkTelegramAccount);
+
   const [f, setF] = useState({
     full_name: "",
     university: "",
@@ -56,6 +65,17 @@ function Settings() {
   const [avatarRef, setAvatarRef] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tgBusy, setTgBusy] = useState(false);
+  const [linkPayload, setLinkPayload] = useState<{
+    token: string;
+    deepLinkUrl: string | null;
+  } | null>(null);
+
+  const tgQuery = useQuery({
+    queryKey: ["my-telegram", user?.id],
+    enabled: !!user,
+    queryFn: loadTelegram,
+  });
 
   useEffect(() => {
     if (!me) return;
@@ -133,6 +153,8 @@ function Settings() {
       >,
     ) =>
       setF({ ...f, [k]: e.target.value });
+
+  const tg = tgQuery.data;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
@@ -233,6 +255,145 @@ function Settings() {
           {busy ? "Saving…" : "Save profile"}
         </Button>
       </form>
+
+      <section className="mt-10 rounded-2xl border bg-card p-6">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+            <MessageCircle className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold">
+              Telegram Updates & Association Contribution
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Connect the JAG Telegram bot to get instant post alerts and manage
+              your semester contribution status.
+            </p>
+          </div>
+        </div>
+
+        {tg?.activeSemester && (
+          <div className="mt-4 rounded-xl border bg-background p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold">{tg.activeSemester.name}</span>
+              <span className="rounded-md border px-2 py-0.5 text-xs font-bold">
+                {tg.paymentStatus}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Contribution: {tg.activeSemester.contributionAmountEtb} ETB ·{" "}
+              {tg.activeSemester.startDate} to {tg.activeSemester.endDate}
+            </p>
+            {tg.verificationNote && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Admin note: {tg.verificationNote}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="mt-4">
+          {tg?.linked && tg.subscriber ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-4 text-sm">
+              <div>
+                <p className="font-semibold">
+                  Linked:{" "}
+                  {tg.subscriber.telegramUsername
+                    ? `@${tg.subscriber.telegramUsername}`
+                    : tg.subscriber.firstName || "Telegram account"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {tg.subscriber.botBlocked
+                    ? "Bot was blocked in Telegram. Unblock and send /start to resume."
+                    : tg.subscriber.isActive
+                      ? "Notifications active"
+                      : "Notifications paused (send /start in Telegram to resume)"}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={tgBusy}
+                onClick={async () => {
+                  setTgBusy(true);
+                  try {
+                    await unlinkTelegram();
+                    setLinkPayload(null);
+                    toast.success("Telegram account unlinked");
+                    await qc.invalidateQueries({ queryKey: ["my-telegram"] });
+                  } catch (error) {
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : "Failed to unlink Telegram.",
+                    );
+                  } finally {
+                    setTgBusy(false);
+                  }
+                }}
+              >
+                <Unlink className="h-4 w-4" /> Unlink
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={tgBusy}
+                onClick={async () => {
+                  setTgBusy(true);
+                  try {
+                    const res = await generateLinkCode();
+                    setLinkPayload({
+                      token: res.token,
+                      deepLinkUrl: res.deepLinkUrl,
+                    });
+                    toast.success(
+                      "Linking code generated (valid for 15 minutes)",
+                    );
+                  } catch (error) {
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : "Could not generate link code.",
+                    );
+                  } finally {
+                    setTgBusy(false);
+                  }
+                }}
+              >
+                {tgBusy ? "Generating…" : "Generate Telegram Link Code"}
+              </Button>
+
+              {linkPayload && (
+                <div className="rounded-xl border bg-background p-4 text-sm">
+                  <p className="font-semibold">Connect in 1 step:</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Send this command to the JAG Telegram bot (valid for 15
+                    minutes):
+                  </p>
+                  <code className="mt-2 block select-all rounded-lg bg-muted px-3 py-2 text-xs font-bold">
+                    /link {linkPayload.token}
+                  </code>
+                  {linkPayload.deepLinkUrl && (
+                    <a
+                      href={linkPayload.deepLinkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-brand hover:underline"
+                    >
+                      Open directly in Telegram{" "}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

@@ -15,11 +15,14 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ExperiencesRouteImport } from './routes/experiences'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCreateRouteImport } from './routes/_authenticated/create'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as PostsIdRouteImport } from './routes/posts.$id'
 import { Route as ProfileIdRouteImport } from './routes/profile.$id'
+import { Route as ApiTelegramCronRouteImport } from './routes/api/telegram/cron'
+import { Route as ApiTelegramWebhookRouteImport } from './routes/api/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,6 +53,11 @@ const ExploreRoute = ExploreRouteImport.update({
   path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCreateRoute = AuthenticatedCreateRouteImport.update({
   id: '/create',
   path: '/create',
@@ -76,6 +84,16 @@ const ProfileIdRoute = ProfileIdRouteImport.update({
   path: '/profile/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTelegramCronRoute = ApiTelegramCronRouteImport.update({
+  id: '/api/telegram/cron',
+  path: '/api/telegram/cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTelegramWebhookRoute = ApiTelegramWebhookRouteImport.update({
+  id: '/api/telegram/webhook',
+  path: '/api/telegram/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -83,11 +101,14 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/experiences': typeof ExperiencesRoute
   '/explore': typeof ExploreRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/create': typeof AuthenticatedCreateRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/posts/$id': typeof PostsIdRoute
   '/profile/$id': typeof ProfileIdRoute
+  '/api/telegram/cron': typeof ApiTelegramCronRoute
+  '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -95,11 +116,14 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/experiences': typeof ExperiencesRoute
   '/explore': typeof ExploreRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/create': typeof AuthenticatedCreateRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/posts/$id': typeof PostsIdRoute
   '/profile/$id': typeof ProfileIdRoute
+  '/api/telegram/cron': typeof ApiTelegramCronRoute
+  '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -109,11 +133,14 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/experiences': typeof ExperiencesRoute
   '/explore': typeof ExploreRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/create': typeof AuthenticatedCreateRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/posts/$id': typeof PostsIdRoute
   '/profile/$id': typeof ProfileIdRoute
+  '/api/telegram/cron': typeof ApiTelegramCronRoute
+  '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -123,11 +150,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/experiences'
     | '/explore'
+    | '/admin'
     | '/create'
     | '/notifications'
     | '/settings'
     | '/posts/$id'
     | '/profile/$id'
+    | '/api/telegram/cron'
+    | '/api/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -135,11 +165,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/experiences'
     | '/explore'
+    | '/admin'
     | '/create'
     | '/notifications'
     | '/settings'
     | '/posts/$id'
     | '/profile/$id'
+    | '/api/telegram/cron'
+    | '/api/telegram/webhook'
   id:
     | '__root__'
     | '/'
@@ -148,11 +181,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/experiences'
     | '/explore'
+    | '/_authenticated/admin'
     | '/_authenticated/create'
     | '/_authenticated/notifications'
     | '/_authenticated/settings'
     | '/posts/$id'
     | '/profile/$id'
+    | '/api/telegram/cron'
+    | '/api/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -164,6 +200,8 @@ export interface RootRouteChildren {
   ExploreRoute: typeof ExploreRoute
   PostsIdRoute: typeof PostsIdRoute
   ProfileIdRoute: typeof ProfileIdRoute
+  ApiTelegramCronRoute: typeof ApiTelegramCronRoute
+  ApiTelegramWebhookRoute: typeof ApiTelegramWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -210,6 +248,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/create': {
       id: '/_authenticated/create'
       path: '/create'
@@ -245,16 +290,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/telegram/cron': {
+      id: '/api/telegram/cron'
+      path: '/api/telegram/cron'
+      fullPath: '/api/telegram/cron'
+      preLoaderRoute: typeof ApiTelegramCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/telegram/webhook': {
+      id: '/api/telegram/webhook'
+      path: '/api/telegram/webhook'
+      fullPath: '/api/telegram/webhook'
+      preLoaderRoute: typeof ApiTelegramWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedCreateRoute: typeof AuthenticatedCreateRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedCreateRoute: AuthenticatedCreateRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
@@ -272,6 +333,8 @@ const rootRouteChildren: RootRouteChildren = {
   ExploreRoute: ExploreRoute,
   PostsIdRoute: PostsIdRoute,
   ProfileIdRoute: ProfileIdRoute,
+  ApiTelegramCronRoute: ApiTelegramCronRoute,
+  ApiTelegramWebhookRoute: ApiTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,9 +1,31 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
 
+function resolveFromBackendNodeModules(): Plugin {
+  const backendAnchor = path.resolve(__dirname, "package.json");
+  return {
+    name: "resolve-from-backend-node-modules",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (
+        importer &&
+        !source.startsWith(".") &&
+        !source.startsWith("/") &&
+        !source.startsWith("@/") &&
+        !source.startsWith("@backend/") &&
+        !source.startsWith("node:") &&
+        !source.startsWith("\0")
+      ) {
+        return this.resolve(source, backendAnchor, { skipSelf: true });
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [resolveFromBackendNodeModules(), react()],
   test: {
     environment: "jsdom",
     globals: true,

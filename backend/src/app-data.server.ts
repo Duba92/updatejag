@@ -400,6 +400,19 @@ export async function getAppMediaSignedUrl(ref: string) {
   return data.signedUrl;
 }
 
+async function triggerTelegramPostPublishedNotification(postId: string) {
+  try {
+    const { enqueuePostPublishedNotification, processSingleOutboxJob } =
+      await import("@backend/telegram/telegram-outbox.server");
+    const enqueued = await enqueuePostPublishedNotification(postId);
+    if (enqueued.enqueued && enqueued.outboxId) {
+      await processSingleOutboxJob(enqueued.outboxId);
+    }
+  } catch (err) {
+    console.error("Telegram post notification failed without blocking post publish", err);
+  }
+}
+
 export async function saveAppPostText(input: {
   postId?: string | undefined;
   title: string;
@@ -427,6 +440,15 @@ export async function saveAppPostText(input: {
     updated_at: new Date().toISOString(),
   };
   if (input.postId) {
+    const { data: existing, error: existingError } = await supabaseAdmin
+      .from("posts")
+      .select("id, status")
+      .eq("id", input.postId)
+      .eq("author_id", user.id)
+      .maybeSingle();
+    throwOnError(existingError);
+    if (!existing) throw new Error("You can only edit your own posts.");
+
     const { data, error } = await supabaseAdmin
       .from("posts")
       .update(row)
@@ -436,6 +458,10 @@ export async function saveAppPostText(input: {
       .maybeSingle();
     throwOnError(error);
     if (!data) throw new Error("You can only edit your own posts.");
+
+    if (existing.status !== "published" && input.status === "published") {
+      await triggerTelegramPostPublishedNotification(data.id);
+    }
     return data.id;
   }
   const { data, error } = await supabaseAdmin
@@ -445,6 +471,10 @@ export async function saveAppPostText(input: {
     .single();
   throwOnError(error);
   if (!data) throw new Error("The post could not be saved.");
+
+  if (input.status === "published") {
+    await triggerTelegramPostPublishedNotification(data.id);
+  }
   return data.id;
 }
 

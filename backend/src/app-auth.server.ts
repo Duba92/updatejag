@@ -1,6 +1,12 @@
 import { createHash, pbkdf2, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { deleteCookie, getCookie, getRequestIP, setCookie } from "@tanstack/react-start/server";
+import {
+  deleteCookie,
+  getCookie,
+  getRequestHeader,
+  getRequestIP,
+  setCookie,
+} from "@tanstack/react-start/server";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import type { AppUser } from "@backend/types";
 
@@ -11,6 +17,18 @@ const PASSWORD_ITERATIONS = 600_000;
 const PASSWORD_BYTES = 32;
 const RATE_WINDOW_SECONDS = 15 * 60;
 const deriveBits = promisify(pbkdf2);
+
+function isHttpsRequest() {
+  try {
+    const forwarded = getRequestHeader("x-forwarded-proto")?.split(",")[0]?.trim();
+    if (forwarded) return forwarded === "https";
+    const origin = getRequestHeader("origin") ?? getRequestHeader("referer");
+    if (origin) return origin.startsWith("https://");
+    return process.env["NODE_ENV"] === "production";
+  } catch {
+    return process.env["NODE_ENV"] === "production";
+  }
+}
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16);
@@ -52,12 +70,22 @@ function createSessionToken() {
 }
 
 function setSessionCookie(token: string) {
+  const secure = isHttpsRequest();
   setCookie(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env["NODE_ENV"] === "production",
-    sameSite: "lax",
+    secure,
+    sameSite: secure ? "none" : "lax",
     path: "/",
     maxAge: SESSION_SECONDS,
+  });
+}
+
+function clearSessionCookie() {
+  const secure = isHttpsRequest();
+  deleteCookie(COOKIE_NAME, {
+    path: "/",
+    secure,
+    sameSite: secure ? "none" : "lax",
   });
 }
 
@@ -166,7 +194,7 @@ export async function getAppSessionUser(): Promise<AppUser | null> {
   if (Date.parse(session.expires_at) <= Date.now()) {
     const { error } = await supabaseAdmin.from("app_sessions").delete().eq("token_hash", tokenHash);
     if (error) throw new Error("We couldn't refresh your session. Please try again.");
-    deleteCookie(COOKIE_NAME, { path: "/", sameSite: "lax" });
+    clearSessionCookie();
     return null;
   }
 
@@ -196,5 +224,5 @@ export async function signOutAppAccount() {
       .eq("token_hash", await sessionTokenHash(token));
     if (error) throw new Error("We couldn't sign you out. Please try again.");
   }
-  deleteCookie(COOKIE_NAME, { path: "/", sameSite: "lax" });
+  clearSessionCookie();
 }

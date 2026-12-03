@@ -64,6 +64,7 @@
   --color-chart-5: var(--chart-5);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-banner: var(--banner-bg);
   --color-banner-foreground: var(--banner-foreground);
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
@@ -115,20 +116,16 @@
   --sidebar-accent-foreground: oklch(0.35 0.1 150);
   --sidebar-border: oklch(0.92 0.008 150);
   --sidebar-ring: oklch(0.43 0.13 150);
+  --banner-bg: oklch(0.32 0.13 25);
   --banner-foreground: oklch(0.99 0 0);
   --gradient-hero: linear-gradient(
     180deg,
-    oklch(0.24 0.08 25 / 0.03),
-    oklch(0.3 0.12 25 / 0.92) 42%,
-    oklch(0.3 0.12 25) 75%
+    oklch(0.32 0.13 25 / 0) 0%,
+    oklch(0.32 0.13 25 / 0) 76%,
+    oklch(0.32 0.13 25 / 0.65) 90%,
+    var(--banner-bg) 100%
   );
-  --gradient-hero-wide: linear-gradient(
-    90deg,
-    oklch(0.3 0.12 25) 0%,
-    oklch(0.3 0.12 25 / 0.95) 35%,
-    oklch(0.3 0.12 25 / 0.4) 65%,
-    oklch(0.3 0.12 25 / 0.05)
-  );
+  --gradient-hero-wide: var(--gradient-hero);
   --shadow-card:
     0 1px 2px oklch(0.26 0.015 155 / 0.05),
     0 8px 24px -12px oklch(0.26 0.015 155 / 0.18);
@@ -217,11 +214,6 @@
 
 .banner-scrim {
   background: var(--gradient-hero);
-}
-@media (min-width: 768px) {
-  .banner-scrim {
-    background: var(--gradient-hero-wide);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-rise {

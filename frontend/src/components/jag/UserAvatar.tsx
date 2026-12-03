@@ -22,7 +22,10 @@ export function UserAvatar({
       src={src}
       alt=""
       loading="lazy"
-      className={cn("h-9 w-9 shrink-0 rounded-full object-cover", className)}
+      className={cn(
+        "h-9 w-9 shrink-0 rounded-full object-cover object-[center_20%]",
+        className,
+      )}
     />
   ) : (
     <span

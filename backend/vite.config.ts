@@ -13,7 +13,12 @@ const { dependencies } = require("./package.json") as {
 
 export default defineConfig({
   publicDir: path.resolve(__dirname, "../frontend/public"),
-  server: { fs: { allow: [path.resolve(__dirname, "..")] } },
+  server: {
+    fs: { allow: [path.resolve(__dirname, "..")] },
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: true,
+  },
   resolve: {
     dedupe: Object.keys(dependencies),
     alias: {

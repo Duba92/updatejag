@@ -10,10 +10,12 @@ import {
   PenSquare,
   Search,
   Settings,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { useAuth, useMyProfile } from "@/lib/auth";
 import { getMyUnreadCount } from "@/lib/app.functions";
+import { getMyAdminAccess } from "@/lib/admin.functions";
 import { signOutAppUser } from "@/lib/auth.functions";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,17 @@ function useUnread() {
     refetchInterval: 30_000,
   });
   return q.data ?? 0;
+}
+
+function useAdminMenuVisible() {
+  const { user } = useAuth();
+  const loadAccess = useServerFn(getMyAdminAccess);
+  const q = useQuery({
+    queryKey: ["admin-access", user?.id],
+    enabled: !!user,
+    queryFn: loadAccess,
+  });
+  return Boolean(q.data?.isAdmin || (q.data && !q.data.hasAnyAdmin));
 }
 
 const NAV = [
@@ -67,6 +80,7 @@ export function SiteHeader() {
   const { data: me } = useMyProfile();
   const { t } = useLang();
   const unread = useUnread();
+  const showAdmin = useAdminMenuVisible();
   const navigate = useNavigate();
   const signOut = useServerFn(signOutAppUser);
   return (
@@ -145,6 +159,13 @@ export function SiteHeader() {
                   >
                     <Settings /> {t("nav.editProfile")}
                   </DropdownMenuItem>
+                  {showAdmin && (
+                    <DropdownMenuItem
+                      onClick={() => navigate({ to: "/admin" })}
+                    >
+                      <ShieldCheck /> {t("nav.admin")}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={async () => {

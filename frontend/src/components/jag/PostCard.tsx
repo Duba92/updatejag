@@ -27,7 +27,7 @@ export function PostCard({ post }: { post: Post }) {
             src={cover}
             alt=""
             loading="lazy"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover object-[center_20%] transition duration-500 group-hover:scale-105"
           />
           {post.youtube_id && !post.images.length && (
             <PlayCircle className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 text-primary-foreground drop-shadow" />

@@ -40,7 +40,7 @@ export function Gallery({ images }: { images: Media[] }) {
                 src={m.url}
                 alt={m.caption ?? ""}
                 loading="lazy"
-                className="aspect-[4/3] w-full object-cover transition hover:scale-[1.02]"
+                className="aspect-[4/3] w-full object-cover object-[center_20%] transition hover:scale-[1.02]"
               />
             </button>
             {m.caption && (

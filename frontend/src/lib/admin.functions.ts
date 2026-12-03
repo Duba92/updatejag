@@ -1,0 +1,120 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+const uuid = z.string().uuid();
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format.");
+
+export const getMyAdminAccess = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { getAdminAccessStatus } =
+      await import("@backend/telegram/admin.server");
+    return getAdminAccessStatus();
+  },
+);
+
+export const claimInitialAdmin = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        bootstrapSecret: z.string().trim().max(200).optional(),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ data }) => {
+    const { claimInitialAdminRole } =
+      await import("@backend/telegram/admin.server");
+    return claimInitialAdminRole(data.bootstrapSecret);
+  });
+
+export const getAdminDashboard = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { getAdminDashboardData } =
+      await import("@backend/telegram/admin.server");
+    return getAdminDashboardData();
+  },
+);
+
+export const saveSemesterConfig = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        id: uuid.optional(),
+        name: z.string().trim().min(2).max(120),
+        startDate: isoDate,
+        endDate: isoDate,
+        contributionAmountEtb: z.number().positive().max(1_000_000),
+        paymentInstructions: z.string().trim().min(5).max(2000),
+        paymentAccountInfo: z.string().trim().min(3).max(500),
+        reminderFrequencyHours: z.number().int().min(1).max(720),
+        remindersEnabled: z.boolean(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { upsertSemesterConfig } =
+      await import("@backend/telegram/admin.server");
+    return upsertSemesterConfig(data);
+  });
+
+export const verifyPayment = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        declarationId: uuid,
+        action: z.enum(["CONFIRM", "REJECT"]),
+        note: z.string().trim().max(500).nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { verifyPaymentDeclaration } =
+      await import("@backend/telegram/admin.server");
+    return verifyPaymentDeclaration(data);
+  });
+
+export const runRemindersNow = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        bypassFrequencyCheck: z.boolean().optional(),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ data }) => {
+    const { triggerAdminRemindersNow } =
+      await import("@backend/telegram/admin.server");
+    return triggerAdminRemindersNow(Boolean(data.bypassFrequencyCheck));
+  });
+
+export const runOutboxNow = createServerFn({ method: "POST" }).handler(
+  async () => {
+    const { triggerAdminOutboxNow } =
+      await import("@backend/telegram/admin.server");
+    return triggerAdminOutboxNow();
+  },
+);
+
+export const getMyTelegramStatus = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { getMyTelegramOverview } =
+      await import("@backend/telegram/admin.server");
+    return getMyTelegramOverview();
+  },
+);
+
+export const createTelegramLinkCode = createServerFn({
+  method: "POST",
+}).handler(async () => {
+  const { createMyTelegramLinkToken } =
+    await import("@backend/telegram/admin.server");
+  return createMyTelegramLinkToken();
+});
+
+export const unlinkTelegramAccount = createServerFn({ method: "POST" }).handler(
+  async () => {
+    const { unlinkMyTelegram } = await import("@backend/telegram/admin.server");
+    return unlinkMyTelegram();
+  },
+);

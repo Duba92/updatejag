@@ -102,65 +102,73 @@ function Index() {
 
   return (
     <div>
-      <section className="relative isolate overflow-hidden bg-primary text-banner-foreground">
-        <img
-          src={hero}
-          alt="Haramaya University students together on campus"
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_30%] md:left-auto md:w-3/4"
-        />
-        <div className="banner-scrim absolute inset-0 -z-10" />
-        <div className="mx-auto max-w-6xl px-4 pb-6 pt-36 sm:px-6 md:py-8 lg:py-16">
-          <div className="min-w-0 max-w-xl animate-rise">
-            <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-              JAG Students Association
-            </h1>
-            <p className="mt-3 max-w-md font-display text-xl font-semibold leading-snug md:text-2xl">
-              {t("hero.tagline")}
-            </p>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-banner-foreground/85 md:text-base">
-              {t("hero.desc")}
-            </p>
-            <div className="mt-5 grid min-w-0 gap-2 sm:max-w-sm">
-              <Button
-                variant="hero"
-                size="lg"
-                className="h-11 rounded-md"
-                asChild
-              >
-                <Link to="/experiences">
-                  {t("hero.explore")} <ArrowRight />
-                </Link>
-              </Button>
-              <Button
-                variant="brand"
-                size="lg"
-                className="h-11 rounded-md"
-                asChild
-              >
-                <Link to="/create">{t("hero.share")}</Link>
-              </Button>
-              <Link
-                to="/auth"
-                className="justify-self-center py-2 text-sm font-semibold underline underline-offset-4"
-              >
-                {t("hero.join")}
-              </Link>
+      <section className="overflow-hidden bg-banner text-banner-foreground">
+        <div className="relative h-[260px] w-full overflow-hidden sm:h-[330px] md:h-[390px] lg:h-[430px]">
+          <img
+            src={hero}
+            alt="Haramaya University students together on campus"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[center_30%] md:object-[center_34%]"
+          />
+          <div className="banner-scrim pointer-events-none absolute inset-0" />
+        </div>
+        <div className="mx-auto max-w-6xl px-4 pb-8 pt-2 sm:px-6 md:pb-12 md:pt-4">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:gap-10 animate-rise">
+            <div className="min-w-0">
+              <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+                JAG Students Association
+              </h1>
+              <p className="mt-3 max-w-xl font-display text-xl font-semibold leading-snug md:text-2xl">
+                {t("hero.tagline")}
+              </p>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-banner-foreground/85 md:text-base">
+                {t("hero.desc")}
+              </p>
             </div>
-            <div className="mt-4 grid max-w-sm grid-cols-2 gap-4 border-t border-banner-foreground/25 pt-4 text-xs">
-              <div className="min-w-0">
-                <p className="font-display text-2xl font-bold">
-                  {stats?.posts ?? "—"}
-                </p>
-                <p className="text-banner-foreground/80">{t("stats.posts")}</p>
+            <div className="min-w-0">
+              <div className="grid min-w-0 gap-2 sm:max-w-sm md:ml-auto md:w-full">
+                <Button
+                  variant="hero"
+                  size="lg"
+                  className="h-11 rounded-md"
+                  asChild
+                >
+                  <Link to="/experiences">
+                    {t("hero.explore")} <ArrowRight />
+                  </Link>
+                </Button>
+                <Button
+                  variant="brand"
+                  size="lg"
+                  className="h-11 rounded-md"
+                  asChild
+                >
+                  <Link to="/create">{t("hero.share")}</Link>
+                </Button>
+                <Link
+                  to="/auth"
+                  className="justify-self-center py-2 text-sm font-semibold underline underline-offset-4"
+                >
+                  {t("hero.join")}
+                </Link>
               </div>
-              <div className="min-w-0">
-                <p className="font-display text-2xl font-bold">
-                  {stats?.students ?? "—"}
-                </p>
-                <p className="text-banner-foreground/80">
-                  {t("stats.students")}
-                </p>
+              <div className="mt-4 grid max-w-sm grid-cols-2 gap-4 border-t border-banner-foreground/25 pt-4 text-xs md:ml-auto md:w-full">
+                <div className="min-w-0">
+                  <p className="font-display text-2xl font-bold">
+                    {stats?.posts ?? "—"}
+                  </p>
+                  <p className="text-banner-foreground/80">
+                    {t("stats.posts")}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display text-2xl font-bold">
+                    {stats?.students ?? "—"}
+                  </p>
+                  <p className="text-banner-foreground/80">
+                    {t("stats.students")}
+                  </p>
+                </div>
               </div>
             </div>
           </div>

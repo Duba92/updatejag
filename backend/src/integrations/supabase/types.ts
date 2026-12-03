@@ -276,6 +276,109 @@ export type Database = {
           },
         ];
       };
+      payment_declarations: {
+        Row: {
+          amount_etb: number;
+          created_at: string;
+          declared_at: string | null;
+          id: string;
+          profile_id: string | null;
+          semester_id: string;
+          status: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          subscriber_id: string;
+          updated_at: string;
+          verification_note: string | null;
+          verified_at: string | null;
+          verified_by: string | null;
+        };
+        Insert: {
+          amount_etb: number;
+          created_at?: string;
+          declared_at?: string | null;
+          id?: string;
+          profile_id?: string | null;
+          semester_id: string;
+          status: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          subscriber_id: string;
+          updated_at?: string;
+          verification_note?: string | null;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Update: {
+          amount_etb?: number;
+          created_at?: string;
+          declared_at?: string | null;
+          id?: string;
+          profile_id?: string | null;
+          semester_id?: string;
+          status?: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          subscriber_id?: string;
+          updated_at?: string;
+          verification_note?: string | null;
+          verified_at?: string | null;
+          verified_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_declarations_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_declarations_semester_id_fkey";
+            columns: ["semester_id"];
+            isOneToOne: false;
+            referencedRelation: "semesters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_declarations_subscriber_id_fkey";
+            columns: ["subscriber_id"];
+            isOneToOne: false;
+            referencedRelation: "telegram_subscribers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payment_verification_logs: {
+        Row: {
+          actor_profile_id: string | null;
+          created_at: string;
+          declaration_id: string;
+          id: string;
+          new_status: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          note: string | null;
+          previous_status: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          semester_id: string;
+          subscriber_id: string;
+        };
+        Insert: {
+          actor_profile_id?: string | null;
+          created_at?: string;
+          declaration_id: string;
+          id?: string;
+          new_status: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          note?: string | null;
+          previous_status: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          semester_id: string;
+          subscriber_id: string;
+        };
+        Update: {
+          actor_profile_id?: string | null;
+          created_at?: string;
+          declaration_id?: string;
+          id?: string;
+          new_status?: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          note?: string | null;
+          previous_status?: "UNPAID" | "PENDING_VERIFICATION" | "PAID" | "REJECTED";
+          semester_id?: string;
+          subscriber_id?: string;
+        };
+        Relationships: [];
+      };
       post_media: {
         Row: {
           caption: string | null;
@@ -431,6 +534,270 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      semesters: {
+        Row: {
+          contribution_amount_etb: number;
+          created_at: string;
+          created_by: string | null;
+          end_date: string;
+          id: string;
+          name: string;
+          payment_account_info: string;
+          payment_instructions: string;
+          reminder_frequency_hours: number;
+          reminders_enabled: boolean;
+          start_date: string;
+          updated_at: string;
+        };
+        Insert: {
+          contribution_amount_etb: number;
+          created_at?: string;
+          created_by?: string | null;
+          end_date: string;
+          id?: string;
+          name: string;
+          payment_account_info: string;
+          payment_instructions: string;
+          reminder_frequency_hours?: number;
+          reminders_enabled?: boolean;
+          start_date: string;
+          updated_at?: string;
+        };
+        Update: {
+          contribution_amount_etb?: number;
+          created_at?: string;
+          created_by?: string | null;
+          end_date?: string;
+          id?: string;
+          name?: string;
+          payment_account_info?: string;
+          payment_instructions?: string;
+          reminder_frequency_hours?: number;
+          reminders_enabled?: boolean;
+          start_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      system_bootstrap_locks: {
+        Row: {
+          completed_at: string;
+          completed_by: string | null;
+          lock_key: string;
+        };
+        Insert: {
+          completed_at?: string;
+          completed_by?: string | null;
+          lock_key: string;
+        };
+        Update: {
+          completed_at?: string;
+          completed_by?: string | null;
+          lock_key?: string;
+        };
+        Relationships: [];
+      };
+      telegram_link_tokens: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          profile_id: string;
+          token_hash: string;
+          used_at: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          profile_id: string;
+          token_hash: string;
+          used_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          profile_id?: string;
+          token_hash?: string;
+          used_at?: string | null;
+        };
+        Relationships: [];
+      };
+      telegram_notification_outbox: {
+        Row: {
+          attempt_count: number;
+          created_at: string;
+          event_key: string;
+          event_type: "post_published";
+          id: string;
+          last_error: string | null;
+          max_attempts: number;
+          next_attempt_at: string;
+          payload: Json;
+          post_id: string | null;
+          processed_at: string | null;
+          status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+          updated_at: string;
+        };
+        Insert: {
+          attempt_count?: number;
+          created_at?: string;
+          event_key: string;
+          event_type: "post_published";
+          id?: string;
+          last_error?: string | null;
+          max_attempts?: number;
+          next_attempt_at?: string;
+          payload?: Json;
+          post_id?: string | null;
+          processed_at?: string | null;
+          status?: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+          updated_at?: string;
+        };
+        Update: {
+          attempt_count?: number;
+          created_at?: string;
+          event_key?: string;
+          event_type?: "post_published";
+          id?: string;
+          last_error?: string | null;
+          max_attempts?: number;
+          next_attempt_at?: string;
+          payload?: Json;
+          post_id?: string | null;
+          processed_at?: string | null;
+          status?: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      telegram_post_deliveries: {
+        Row: {
+          error_message: string | null;
+          id: string;
+          outbox_id: string;
+          post_id: string;
+          sent_at: string;
+          status: "SENT" | "FAILED" | "BLOCKED";
+          subscriber_id: string;
+          telegram_message_id: string | null;
+        };
+        Insert: {
+          error_message?: string | null;
+          id?: string;
+          outbox_id: string;
+          post_id: string;
+          sent_at?: string;
+          status: "SENT" | "FAILED" | "BLOCKED";
+          subscriber_id: string;
+          telegram_message_id?: string | null;
+        };
+        Update: {
+          error_message?: string | null;
+          id?: string;
+          outbox_id?: string;
+          post_id?: string;
+          sent_at?: string;
+          status?: "SENT" | "FAILED" | "BLOCKED";
+          subscriber_id?: string;
+          telegram_message_id?: string | null;
+        };
+        Relationships: [];
+      };
+      telegram_reminder_deliveries: {
+        Row: {
+          error_message: string | null;
+          id: string;
+          semester_id: string;
+          sent_at: string;
+          status: "SENT" | "FAILED" | "BLOCKED";
+          subscriber_id: string;
+          telegram_message_id: string | null;
+        };
+        Insert: {
+          error_message?: string | null;
+          id?: string;
+          semester_id: string;
+          sent_at?: string;
+          status: "SENT" | "FAILED" | "BLOCKED";
+          subscriber_id: string;
+          telegram_message_id?: string | null;
+        };
+        Update: {
+          error_message?: string | null;
+          id?: string;
+          semester_id?: string;
+          sent_at?: string;
+          status?: "SENT" | "FAILED" | "BLOCKED";
+          subscriber_id?: string;
+          telegram_message_id?: string | null;
+        };
+        Relationships: [];
+      };
+      telegram_subscribers: {
+        Row: {
+          bot_blocked: boolean;
+          created_at: string;
+          first_name: string | null;
+          id: string;
+          is_active: boolean;
+          last_interaction_at: string;
+          last_name: string | null;
+          profile_id: string | null;
+          telegram_chat_id: string;
+          telegram_user_id: string;
+          telegram_username: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          bot_blocked?: boolean;
+          created_at?: string;
+          first_name?: string | null;
+          id?: string;
+          is_active?: boolean;
+          last_interaction_at?: string;
+          last_name?: string | null;
+          profile_id?: string | null;
+          telegram_chat_id: string;
+          telegram_user_id: string;
+          telegram_username?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          bot_blocked?: boolean;
+          created_at?: string;
+          first_name?: string | null;
+          id?: string;
+          is_active?: boolean;
+          last_interaction_at?: string;
+          last_name?: string | null;
+          profile_id?: string | null;
+          telegram_chat_id?: string;
+          telegram_user_id?: string;
+          telegram_username?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      telegram_webhook_events: {
+        Row: {
+          event_type: string;
+          received_at: string;
+          telegram_user_id: string | null;
+          update_id: string;
+        };
+        Insert: {
+          event_type: string;
+          received_at?: string;
+          telegram_user_id?: string | null;
+          update_id: string;
+        };
+        Update: {
+          event_type?: string;
+          received_at?: string;
+          telegram_user_id?: string | null;
+          update_id?: string;
+        };
+        Relationships: [];
       };
       user_roles: {
         Row: {

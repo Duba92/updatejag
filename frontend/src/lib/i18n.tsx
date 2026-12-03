@@ -26,6 +26,7 @@ const dict = {
   "nav.search": { om: "Barbaadi", en: "Search" },
   "nav.notifications": { om: "Beeksisa", en: "Notifications" },
   "nav.account": { om: "Akkaawuntii kee", en: "Your account" },
+  "nav.admin": { om: "Bulchiinsa", en: "Admin" },
 
   "hero.eyebrow": {
     om: "Yuunivarsiitii Haramayaa · Barattoonni wal gargaaru",
