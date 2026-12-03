@@ -1,13 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import {
   ArrowRight,
   BookOpen,
+  Copy,
+  CreditCard,
+  ExternalLink,
   HeartHandshake,
-  PenLine,
-  Sprout,
   Headphones,
+  PenLine,
   PlayCircle,
+  Sprout,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
@@ -16,7 +23,9 @@ import { YouTubeEmbed } from "@/components/jag/YouTubeEmbed";
 import { postsQuery } from "@/lib/posts";
 import { POST_CATEGORIES } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
-import { useLang } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { getPublicDonationInfo } from "@/lib/app.functions";
+import { translateCategory, useLang } from "@/lib/i18n";
 import hero from "@/assets/jag-students-banner.png";
 
 export const Route = createFileRoute("/")({
@@ -74,7 +83,17 @@ function Section({
 }
 
 function Index() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const { user, ready } = useAuth();
+  const [donateOpen, setDonateOpen] = useState(false);
+  const loadDonationInfo = useServerFn(getPublicDonationInfo);
+
+  const { data: donationInfo, isLoading: donationLoading } = useQuery({
+    queryKey: ["public-donation-info"],
+    queryFn: () => loadDonationInfo(),
+    enabled: donateOpen,
+  });
+
   const { data: posts, isLoading } = useQuery(postsQuery({ limit: 30 }));
   const { data: stats } = useQuery({
     queryKey: ["stats"],
@@ -116,7 +135,7 @@ function Index() {
           <div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:gap-10 animate-rise">
             <div className="min-w-0">
               <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-                JAG Students Association
+                {t("brand.heroTitle")}
               </h1>
               <p className="mt-3 max-w-xl font-display text-xl font-semibold leading-snug md:text-2xl">
                 {t("hero.tagline")}
@@ -145,12 +164,23 @@ function Index() {
                 >
                   <Link to="/create">{t("hero.share")}</Link>
                 </Button>
-                <Link
-                  to="/auth"
-                  className="justify-self-center py-2 text-sm font-semibold underline underline-offset-4"
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="h-11 rounded-md border-banner-foreground/40 bg-banner/30 text-banner-foreground hover:bg-banner-foreground/15 hover:text-banner-foreground"
+                  onClick={() => setDonateOpen(true)}
                 >
-                  {t("hero.join")}
-                </Link>
+                  <CreditCard /> {t("hero.donate")}
+                </Button>
+                {ready && !user && (
+                  <Link
+                    to="/auth"
+                    className="justify-self-center py-2 text-sm font-semibold underline underline-offset-4"
+                  >
+                    {t("hero.join")}
+                  </Link>
+                )}
               </div>
               <div className="mt-4 grid max-w-sm grid-cols-2 gap-4 border-t border-banner-foreground/25 pt-4 text-xs md:ml-auto md:w-full">
                 <div className="min-w-0">
@@ -174,6 +204,139 @@ function Index() {
           </div>
         </div>
       </section>
+
+      {donateOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="donate-modal-title"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-foreground/70 p-4 backdrop-blur-sm"
+          onClick={() => setDonateOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border bg-card p-6 text-card-foreground shadow-lift sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <CreditCard className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2
+                    id="donate-modal-title"
+                    className="text-lg font-extrabold"
+                  >
+                    {t("donate.title")}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    {t("donate.subtitle")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label={t("donate.close")}
+                onClick={() => setDonateOpen(false)}
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-5">
+              {donationLoading ? (
+                <div className="h-36 animate-pulse rounded-2xl bg-muted" />
+              ) : !donationInfo ? (
+                <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {t("donate.notConfigured")}
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid gap-3 rounded-2xl border bg-background p-4 text-sm sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {t("donate.semester")}
+                      </p>
+                      <p className="mt-0.5 font-bold">
+                        {donationInfo.semesterName}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {t("donate.amount")}
+                      </p>
+                      <p className="mt-0.5 font-bold text-brand">
+                        {donationInfo.contributionAmountEtb} ETB
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border bg-background p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {t("donate.account")}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(
+                            donationInfo.paymentAccountInfo ?? "",
+                          );
+                          toast.success(t("donate.copied"));
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        {t("donate.copyAccount")}
+                      </button>
+                    </div>
+                    <p className="mt-1 select-all whitespace-pre-wrap text-sm font-bold">
+                      {donationInfo.paymentAccountInfo}
+                    </p>
+                  </div>
+
+                  {donationInfo.paymentInstructions && (
+                    <div className="rounded-2xl border bg-background p-4">
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {t("donate.instructions")}
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">
+                        {donationInfo.paymentInstructions}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="rounded-2xl bg-secondary p-4 text-xs text-muted-foreground">
+                    <p>{t("donate.telegramHint")}</p>
+                    {donationInfo.botUsername && (
+                      <a
+                        href={`https://t.me/${donationInfo.botUsername}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1 font-bold text-brand hover:underline"
+                      >
+                        {t("donate.openBot")} (@{donationInfo.botUsername})
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDonateOpen(false)}
+              >
+                {t("donate.close")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {featured.length > 0 && (
         <Section title={t("section.featured")} link>
@@ -293,7 +456,7 @@ function Index() {
                   </span>
                   <span className="flex-1 font-semibold">{p.title}</span>
                   <span className="hidden text-xs text-muted-foreground sm:block">
-                    {p.category}
+                    {translateCategory(p.category, lang)}
                   </span>
                 </Link>
               </li>
@@ -311,7 +474,7 @@ function Index() {
               search={{ category: c }}
               className="shrink-0 rounded-full border bg-card px-4 py-2.5 text-sm font-medium hover:border-brand hover:text-brand"
             >
-              {c}
+              {translateCategory(c, lang)}
             </Link>
           ))}
         </div>

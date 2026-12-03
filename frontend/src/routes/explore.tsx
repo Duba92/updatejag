@@ -6,20 +6,21 @@ import { Input } from "@/components/ui/input";
 import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
 import { postsQuery } from "@/lib/posts";
 import { POST_CATEGORIES } from "@/lib/constants";
+import { translateCategory, useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { id: "all", label: "All" },
-  { id: "experiences", label: "Experiences" },
-  { id: "photos", label: "Photos" },
-  { id: "audio", label: "Audio" },
-  { id: "videos", label: "Videos" },
+  { id: "all", key: "explore.tab.all" },
+  { id: "experiences", key: "explore.tab.experiences" },
+  { id: "photos", key: "explore.tab.photos" },
+  { id: "audio", key: "explore.tab.audio" },
+  { id: "videos", key: "explore.tab.videos" },
 ] as const;
 const SORTS = [
-  { id: "latest", label: "Latest" },
-  { id: "popular", label: "Most popular" },
-  { id: "liked", label: "Most liked" },
-  { id: "viewed", label: "Most viewed" },
+  { id: "latest", key: "explore.sort.latest" },
+  { id: "popular", key: "explore.sort.popular" },
+  { id: "liked", key: "explore.sort.liked" },
+  { id: "viewed", key: "explore.sort.viewed" },
 ] as const;
 
 type Search = {
@@ -58,14 +59,15 @@ export const Route = createFileRoute("/explore")({
 
 function Explore() {
   const s = Route.useSearch();
+  const { t, lang } = useLang();
   const navigate = useNavigate({ from: "/explore" });
   const [text, setText] = useState(s.q);
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (text !== s.q)
         navigate({ search: (p) => ({ ...p, q: text }), replace: true });
     }, 350);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [text, s.q, navigate]);
   const { data, isLoading } = useQuery(
     postsQuery({ search: s.q || undefined, category: s.category, limit: 100 }),
@@ -90,31 +92,35 @@ function Explore() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
-      <h1 className="text-2xl font-extrabold md:text-4xl">Explore</h1>
+      <h1 className="text-2xl font-extrabold md:text-4xl">
+        {t("explore.title")}
+      </h1>
       <div className="relative mt-4 md:mt-6">
         <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Search experiences, topics, universities…"
+          placeholder={t("explore.placeholder")}
           type="search"
           enterKeyHint="search"
           className="h-12 rounded-2xl pl-12 text-base md:h-14"
         />
       </div>
       <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:mt-6 md:px-0">
-        {TABS.map((t) => (
+        {TABS.map((tabItem) => (
           <button
-            key={t.id}
-            onClick={() => navigate({ search: (p) => ({ ...p, tab: t.id }) })}
+            key={tabItem.id}
+            onClick={() =>
+              navigate({ search: (p) => ({ ...p, tab: tabItem.id }) })
+            }
             className={cn(
               "shrink-0 rounded-full px-4 py-2 text-sm font-semibold",
-              s.tab === t.id
+              s.tab === tabItem.id
                 ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-muted-foreground hover:text-foreground",
             )}
           >
-            {t.label}
+            {t(tabItem.key)}
           </button>
         ))}
       </div>
@@ -129,12 +135,12 @@ function Explore() {
         >
           {SORTS.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.label}
+              {t(o.key)}
             </option>
           ))}
         </select>
         <select
-          aria-label="Category"
+          aria-label={t("create.categoryLabel")}
           value={s.category ?? ""}
           onChange={(e) =>
             navigate({
@@ -143,12 +149,16 @@ function Explore() {
           }
           className="h-9 rounded-full border bg-background px-3"
         >
-          <option value="">All categories</option>
+          <option value="">{t("explore.allCategories")}</option>
           {POST_CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {translateCategory(c, lang)}
+            </option>
           ))}
         </select>
-        <span className="text-muted-foreground">{list.length} results</span>
+        <span className="text-muted-foreground">
+          {list.length} {t("explore.results")}
+        </span>
       </div>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 md:mt-8 md:gap-6 lg:grid-cols-3">
         {isLoading
@@ -159,10 +169,10 @@ function Explore() {
       </div>
       {!isLoading && !list.length && (
         <div className="mt-8 rounded-3xl border border-dashed p-14 text-center">
-          <p className="font-display text-xl font-bold">Nothing found</p>
-          <p className="mt-1 text-muted-foreground">
-            Try a different word or category.
+          <p className="font-display text-xl font-bold">
+            {t("explore.emptyTitle")}
           </p>
+          <p className="mt-1 text-muted-foreground">{t("explore.emptyDesc")}</p>
         </div>
       )}
     </div>

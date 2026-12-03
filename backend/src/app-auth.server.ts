@@ -143,17 +143,48 @@ export async function createAppAccount(input: {
   });
 }
 
+function isMissingMustChangeColumnError(
+  error: { code?: string; message?: string } | null,
+): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return code === "42703" || code === "PGRST204" || msg.includes("must_change_password");
+}
+
 export async function signInAppAccount(input: {
   phone: string;
   password: string;
 }): Promise<AppUser> {
   await enforceAuthRateLimit(input.phone);
-  const { data: account, error } = await supabaseAdmin
+  let account: {
+    id: string;
+    phone: string | null;
+    password_hash: string | null;
+    must_change_password?: boolean;
+  } | null = null;
+
+  const primary = await supabaseAdmin
     .from("app_users")
-    .select("id, phone, password_hash")
+    .select("id, phone, password_hash, must_change_password")
     .eq("phone", input.phone)
     .maybeSingle();
-  if (error) throw new Error("Sign-in is temporarily unavailable. Please try again.");
+
+  if (primary.error) {
+    if (!isMissingMustChangeColumnError(primary.error)) {
+      throw new Error("Sign-in is temporarily unavailable. Please try again.");
+    }
+    const fallback = await supabaseAdmin
+      .from("app_users")
+      .select("id, phone, password_hash")
+      .eq("phone", input.phone)
+      .maybeSingle();
+    if (fallback.error) throw new Error("Sign-in is temporarily unavailable. Please try again.");
+    account = fallback.data;
+  } else {
+    account = primary.data;
+  }
+
   if (!(await verifyPassword(input.password, account?.password_hash ?? null)) || !account?.phone) {
     throw new Error("That phone number or password isn't correct.");
   }
@@ -177,6 +208,7 @@ export async function signInAppAccount(input: {
     id: account.id,
     phone: account.phone,
     full_name: profile.full_name,
+    mustChangePassword: Boolean(account.must_change_password),
   });
 }
 
@@ -198,21 +230,107 @@ export async function getAppSessionUser(): Promise<AppUser | null> {
     return null;
   }
 
-  const [{ data: account, error: accountError }, { data: profile, error: profileError }] =
-    await Promise.all([
-      supabaseAdmin.from("app_users").select("id, phone").eq("id", session.user_id).maybeSingle(),
-      supabaseAdmin.from("profiles").select("full_name").eq("id", session.user_id).maybeSingle(),
-    ]);
-  if (accountError || profileError)
-    throw new Error("We couldn't verify your session. Please try again.");
+  const [primaryAccountRes, { data: profile, error: profileError }] = await Promise.all([
+    supabaseAdmin
+      .from("app_users")
+      .select("id, phone, must_change_password")
+      .eq("id", session.user_id)
+      .maybeSingle(),
+    supabaseAdmin.from("profiles").select("full_name").eq("id", session.user_id).maybeSingle(),
+  ]);
+
+  let account: { id: string; phone: string | null; must_change_password?: boolean } | null =
+    primaryAccountRes.data;
+  if (primaryAccountRes.error) {
+    if (!isMissingMustChangeColumnError(primaryAccountRes.error)) {
+      throw new Error("We couldn't verify your session. Please try again.");
+    }
+    const fallback = await supabaseAdmin
+      .from("app_users")
+      .select("id, phone")
+      .eq("id", session.user_id)
+      .maybeSingle();
+    if (fallback.error) throw new Error("We couldn't verify your session. Please try again.");
+    account = fallback.data;
+  }
+
+  if (profileError) throw new Error("We couldn't verify your session. Please try again.");
   if (!account?.phone || !profile) return null;
-  return { id: account.id, phone: account.phone, full_name: profile.full_name };
+  return {
+    id: account.id,
+    phone: account.phone,
+    full_name: profile.full_name,
+    mustChangePassword: Boolean(account.must_change_password),
+  };
 }
 
 export async function requireAppSessionUser() {
   const user = await getAppSessionUser();
   if (!user) throw new Error("You need to sign in to do that.");
   return user;
+}
+
+export async function changeMyAppPassword(input: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<{ ok: true }> {
+  const user = await requireAppSessionUser();
+  await consumeRateLimit(`pw_change:${user.id}`, 10);
+
+  if (input.newPassword.length < 8 || input.newPassword.length > 128) {
+    throw new Error("New password must be between 8 and 128 characters.");
+  }
+
+  const { data: account, error } = await supabaseAdmin
+    .from("app_users")
+    .select("id, password_hash")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error || !account) {
+    throw new Error("Could not load your account.");
+  }
+
+  const validCurrent = await verifyPassword(input.currentPassword, account.password_hash);
+  if (!validCurrent) {
+    throw new Error("Your current password is incorrect.");
+  }
+
+  if (user.mustChangePassword && input.currentPassword === input.newPassword) {
+    throw new Error("Please choose a new password different from your temporary password.");
+  }
+
+  const newHash = await hashPassword(input.newPassword);
+  const updRes = await supabaseAdmin
+    .from("app_users")
+    .update({ password_hash: newHash, must_change_password: false })
+    .eq("id", user.id);
+
+  if (updRes.error) {
+    if (!isMissingMustChangeColumnError(updRes.error)) {
+      throw new Error("Could not update your password. Please try again.");
+    }
+    const fallbackUpd = await supabaseAdmin
+      .from("app_users")
+      .update({ password_hash: newHash })
+      .eq("id", user.id);
+    if (fallbackUpd.error) {
+      throw new Error("Could not update your password. Please try again.");
+    }
+  }
+
+  // Revoke any other active sessions for this user while preserving the current session
+  const currentToken = getCookie(COOKIE_NAME);
+  if (currentToken) {
+    const currentHash = await sessionTokenHash(currentToken);
+    await supabaseAdmin
+      .from("app_sessions")
+      .delete()
+      .eq("user_id", user.id)
+      .neq("token_hash", currentHash);
+  }
+
+  return { ok: true };
 }
 
 export async function signOutAppAccount() {

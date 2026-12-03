@@ -12,6 +12,14 @@ const profileSchema = z.object({
   avatarRef: z.string().max(2048).nullable(),
 });
 
+export const getPublicDonationInfo = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { getPublicAppDonationInfo } =
+      await import("@backend/app-data.server");
+    return getPublicAppDonationInfo();
+  },
+);
+
 export const getMyDrafts = createServerFn({ method: "GET" }).handler(
   async () => {
     const { getAppDrafts } = await import("@backend/app-data.server");
@@ -154,6 +162,7 @@ export const savePostText = createServerFn({ method: "POST" })
           .regex(/^[A-Za-z0-9_-]{11}$/)
           .nullable(),
         audioTitle: z.string().trim().max(150).nullable(),
+        notifyOnUpdate: z.boolean().optional(),
       })
       .parse(input),
   )

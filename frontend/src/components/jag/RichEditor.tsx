@@ -10,6 +10,7 @@ import {
   Quote,
 } from "lucide-react";
 import { useEffect } from "react";
+import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function RichEditor({
@@ -19,6 +20,7 @@ export function RichEditor({
   value: string;
   onChange: (html: string) => void;
 }) {
+  const { t } = useLang();
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -31,7 +33,7 @@ export function RichEditor({
     editorProps: {
       attributes: {
         class: "prose-jag px-4 py-3",
-        "aria-label": "Post content",
+        "aria-label": t("create.storyLabel"),
       },
     },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
@@ -69,49 +71,49 @@ export function RichEditor({
     <div className="rounded-2xl border bg-background focus-within:ring-2 focus-within:ring-ring">
       <div className="flex flex-wrap gap-1 border-b p-2">
         <B
-          label="Heading"
+          label={t("rich.heading")}
           active={editor.isActive("heading", { level: 2 })}
           on={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
         >
           <Heading2 className="h-4 w-4" />
         </B>
         <B
-          label="Bold"
+          label={t("rich.bold")}
           active={editor.isActive("bold")}
           on={() => editor.chain().focus().toggleBold().run()}
         >
           <Bold className="h-4 w-4" />
         </B>
         <B
-          label="Italic"
+          label={t("rich.italic")}
           active={editor.isActive("italic")}
           on={() => editor.chain().focus().toggleItalic().run()}
         >
           <Italic className="h-4 w-4" />
         </B>
         <B
-          label="Bullet list"
+          label={t("rich.bullet")}
           active={editor.isActive("bulletList")}
           on={() => editor.chain().focus().toggleBulletList().run()}
         >
           <List className="h-4 w-4" />
         </B>
         <B
-          label="Numbered list"
+          label={t("rich.numbered")}
           active={editor.isActive("orderedList")}
           on={() => editor.chain().focus().toggleOrderedList().run()}
         >
           <ListOrdered className="h-4 w-4" />
         </B>
         <B
-          label="Quote"
+          label={t("rich.quote")}
           active={editor.isActive("blockquote")}
           on={() => editor.chain().focus().toggleBlockquote().run()}
         >
           <Quote className="h-4 w-4" />
         </B>
         <B
-          label="Link"
+          label={t("rich.link")}
           active={editor.isActive("link")}
           on={() => {
             const url = prompt(

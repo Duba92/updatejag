@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { addComment, deleteComment } from "@/lib/app.functions";
 import { useAuth } from "@/lib/auth";
+import { useLang } from "@/lib/i18n";
 import { resolveMediaUrl } from "@/lib/media";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +22,7 @@ type C = {
 
 export function Comments({ postId }: { postId: string }) {
   const { user } = useAuth();
+  const { t } = useLang();
   const qc = useQueryClient();
   const { data = [] } = useQuery({
     queryKey: ["comments", postId],
@@ -68,15 +70,17 @@ export function Comments({ postId }: { postId: string }) {
 
   return (
     <section className="mt-12">
-      <h2 className="text-xl font-bold">Comments ({data.length})</h2>
+      <h2 className="text-xl font-bold">
+        {t("comments.title")} ({data.length})
+      </h2>
       {user ? (
         <Composer onSubmit={(body) => add.mutateAsync({ body })} />
       ) : (
         <p className="mt-4 rounded-2xl bg-secondary p-4 text-sm">
           <Link to="/auth" className="font-semibold text-brand">
-            Sign in
+            {t("comments.signInPrefix")}
           </Link>{" "}
-          to join the conversation.
+          {t("comments.signInSuffix")}
         </p>
       )}
       <ul className="mt-6 space-y-6">
@@ -121,6 +125,7 @@ function CommentItem({
   onDelete: () => void;
   onReply?: ((b: string) => Promise<void>) | undefined;
 }) {
+  const { t } = useLang();
   const [replying, setReplying] = useState(false);
   const name = c.author?.full_name || "JAG student";
   return (
@@ -146,12 +151,12 @@ function CommentItem({
               onClick={() => setReplying((v) => !v)}
               className="hover:text-brand"
             >
-              Reply
+              {t("comments.reply")}
             </button>
           )}
           {canDelete && (
             <button onClick={onDelete} className="hover:text-destructive">
-              Delete
+              {t("comments.delete")}
             </button>
           )}
         </div>
@@ -176,6 +181,7 @@ function Composer({
   onSubmit: (b: string) => Promise<void>;
   small?: boolean;
 }) {
+  const { t } = useLang();
   const [v, setV] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -197,7 +203,7 @@ function Composer({
         value={v}
         onChange={(e) => setV(e.target.value)}
         placeholder={
-          small ? "Write a reply…" : "Share a thought or encouragement…"
+          small ? t("comments.replyPlaceholder") : t("comments.placeholder")
         }
         rows={small ? 2 : 3}
         maxLength={4000}
@@ -208,7 +214,7 @@ function Composer({
         variant="brand"
         disabled={busy || !v.trim()}
       >
-        {small ? "Reply" : "Comment"}
+        {small ? t("comments.reply") : t("comments.submit")}
       </Button>
     </form>
   );

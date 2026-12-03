@@ -59,18 +59,21 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          must_change_password: boolean;
           password_hash: string | null;
           phone: string | null;
         };
         Insert: {
           created_at?: string;
           id?: string;
+          must_change_password?: boolean;
           password_hash?: string | null;
           phone?: string | null;
         };
         Update: {
           created_at?: string;
           id?: string;
+          must_change_password?: boolean;
           password_hash?: string | null;
           phone?: string | null;
         };

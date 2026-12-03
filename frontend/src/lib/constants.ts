@@ -16,6 +16,18 @@ export const POST_CATEGORIES = [
   "Other Experiences",
 ] as const;
 
+export const ACADEMIC_YEARS = [
+  "Pre-university",
+  "1st year",
+  "2nd year",
+  "3rd year",
+  "4th year",
+  "5th year",
+  "6th year",
+  "7th year",
+  "Graduated",
+] as const;
+
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const AUDIO_TYPES = [
   "audio/mpeg",

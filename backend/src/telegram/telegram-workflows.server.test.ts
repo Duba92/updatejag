@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetMockDbForTests } from "@backend/integrations/supabase/mock.server";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import {
+  getAppBaseUrl,
   setTelegramTransportForTests,
   TelegramDeliveryError,
   type TelegramSendMessageParams,
@@ -26,23 +27,28 @@ import {
   createMyTelegramLinkToken,
   getAdminAccessStatus,
   getAdminDashboardData,
+  resetMemberPasswordViaTelegram,
   sendAdminTestTelegramMessage,
   syncAdminTelegramWebhook,
   upsertSemesterConfig,
   verifyPaymentDeclaration,
 } from "@backend/telegram/admin.server";
-import { saveAppPostText } from "@backend/app-data.server";
+import { getPublicAppDonationInfo, saveAppPostText } from "@backend/app-data.server";
 
 const mockGetSessionUser = vi.fn();
 
-vi.mock("@backend/app-auth.server", () => ({
-  getAppSessionUser: () => mockGetSessionUser(),
-  requireAppSessionUser: async () => {
-    const user = await mockGetSessionUser();
-    if (!user) throw new Error("Sign in to continue.");
-    return user;
-  },
-}));
+vi.mock("@backend/app-auth.server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@backend/app-auth.server")>();
+  return {
+    ...actual,
+    getAppSessionUser: () => mockGetSessionUser(),
+    requireAppSessionUser: async () => {
+      const user = await mockGetSessionUser();
+      if (!user) throw new Error("Sign in to continue.");
+      return user;
+    },
+  };
+});
 
 const ADMIN_USER = { id: "00000000-0000-4000-8000-000000000101", phone: "+251911000101" };
 const MEMBER_USER = { id: "00000000-0000-4000-8000-000000000102", phone: "+251911000102" };
@@ -492,9 +498,9 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
     await saveAppPostText({
       postId: draftId,
       title: "Scholarship Guide 2026",
-      body: "<p>Step-by-step guide for incoming Haramaya students applying for aid.</p>",
+      body: "<p>Step-by-step guide for incoming Haramaya students applying for aid. Second sentence omitted.</p>",
       category: "Academic Advice",
-      tags: ["scholarship"],
+      tags: [],
       status: "published",
       youtubeUrl: null,
       youtubeId: null,
@@ -504,7 +510,13 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
     expect(sentMessages).toHaveLength(2);
     expect(sentMessages[0]?.text).toContain("🆕 New JAG Update!");
     expect(sentMessages[0]?.text).toContain("Title: Scholarship Guide 2026");
+    expect(sentMessages[0]?.text).toContain("Category: Academic Advice");
     expect(sentMessages[0]?.text).toContain("Author: Abdisa Tadesse");
+    expect(sentMessages[0]?.text).toContain(
+      "Step-by-step guide for incoming Haramaya students applying for aid.",
+    );
+    expect(sentMessages[0]?.text).not.toContain("Second sentence omitted.");
+    expect(sentMessages[0]?.text).not.toContain("Published:");
     expect(sentMessages[0]?.text).toContain(`https://jag.example.org/posts/${draftId}`);
 
     // Subsequent ordinary edit to the already-published post does NOT resend notifications
@@ -514,13 +526,33 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
       title: "Scholarship Guide 2026 (Updated Typo)",
       body: "<p>Updated paragraph.</p>",
       category: "Academic Advice",
-      tags: ["scholarship"],
+      tags: [],
       status: "published",
       youtubeUrl: null,
       youtubeId: null,
       audioTitle: null,
     });
     expect(sentMessages).toHaveLength(0);
+
+    // Editing a published post WITH notifyOnUpdate: true sends update notification without date
+    await saveAppPostText({
+      postId: draftId,
+      title: "Scholarship Guide 2026 (Deadlines Updated)",
+      body: "<p>Updated deadlines for this semester. Check details inside.</p>",
+      category: "Scholarship Experience",
+      tags: [],
+      status: "published",
+      youtubeUrl: null,
+      youtubeId: null,
+      audioTitle: null,
+      notifyOnUpdate: true,
+    });
+    expect(sentMessages).toHaveLength(2);
+    expect(sentMessages[0]?.text).toContain("🔄 Updated JAG Post!");
+    expect(sentMessages[0]?.text).toContain("Title: Scholarship Guide 2026 (Deadlines Updated)");
+    expect(sentMessages[0]?.text).toContain("Category: Scholarship Experience");
+    expect(sentMessages[0]?.text).toContain("Updated deadlines for this semester.");
+    expect(sentMessages[0]?.text).not.toContain("Published:");
 
     // Blocked subscriber (403) + transient failure (500) on another post -> retry only sends to failed one
     nextSendFailure = (params) => {
@@ -543,7 +575,7 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
       title: "Campus Orientation Schedule",
       body: "<p>Welcome week schedule and tips.</p>",
       category: "First-Year Experience",
-      tags: ["orientation"],
+      tags: [],
       status: "published",
       youtubeUrl: null,
       youtubeId: null,
@@ -577,5 +609,98 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
     expect(dupEnqueue.enqueued).toBe(false);
     const outboxProcessAgain = await processPendingOutboxJobs();
     expect(outboxProcessAgain.processedJobs).toBe(0);
+  });
+
+  it("ignores localhost APP_BASE_URL in favor of Vercel production URL and exposes public donation info", async () => {
+    const prevBase = process.env["APP_BASE_URL"];
+    const prevVercelProd = process.env["VERCEL_PROJECT_PRODUCTION_URL"];
+    try {
+      process.env["APP_BASE_URL"] = "http://localhost:3000";
+      process.env["VERCEL_PROJECT_PRODUCTION_URL"] = "hujag.vercel.app";
+      expect(getAppBaseUrl()).toBe("https://hujag.vercel.app");
+
+      expect(await getPublicAppDonationInfo()).toBeNull();
+
+      mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+      await upsertSemesterConfig({
+        name: "2026 Semester II",
+        startDate: getAddisAbabaTodayDate(),
+        endDate: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10),
+        contributionAmountEtb: 150,
+        paymentInstructions: "Transfer to JAG CBE and keep receipt.",
+        paymentAccountInfo: "CBE 1000987654321",
+        reminderFrequencyHours: 72,
+        remindersEnabled: true,
+      });
+
+      const donation = await getPublicAppDonationInfo();
+      expect(donation).toEqual({
+        semesterName: "2026 Semester II",
+        contributionAmountEtb: 150,
+        paymentAccountInfo: "CBE 1000987654321",
+        paymentInstructions: "Transfer to JAG CBE and keep receipt.",
+        botUsername: "jag_assoc_bot",
+      });
+    } finally {
+      process.env["APP_BASE_URL"] = prevBase;
+      if (prevVercelProd === undefined) {
+        delete process.env["VERCEL_PROJECT_PRODUCTION_URL"];
+      } else {
+        process.env["VERCEL_PROJECT_PRODUCTION_URL"] = prevVercelProd;
+      }
+    }
+  });
+
+  it("allows admin to reset a linked member password via Telegram DM and flags must_change_password", async () => {
+    await handleTelegramWebhookUpdate({
+      update_id: 4001,
+      message: {
+        message_id: 1,
+        from: { id: 666001, first_name: "Chaltu", username: "chaltu_hu" },
+        chat: { id: 666001, type: "private" },
+        text: "/start",
+      },
+    });
+
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    const linkCode = await createMyTelegramLinkToken();
+    await handleTelegramWebhookUpdate({
+      update_id: 4002,
+      message: {
+        message_id: 2,
+        from: { id: 666001, first_name: "Chaltu", username: "chaltu_hu" },
+        chat: { id: 666001, type: "private" },
+        text: `/link ${linkCode.token}`,
+      },
+    });
+
+    // Non-admin cannot reset another member's password
+    await expect(resetMemberPasswordViaTelegram({ targetUserId: MEMBER_USER.id })).rejects.toThrow(
+      /Administrator privileges/,
+    );
+
+    sentMessages = [];
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+    const dashboard = await getAdminDashboardData();
+    const memberRow = dashboard.members.find((m) => m.id === MEMBER_USER.id);
+    expect(memberRow?.telegramLinked).toBe(true);
+    expect(memberRow?.mustChangePassword).toBe(false);
+
+    const res = await resetMemberPasswordViaTelegram({
+      targetUserId: MEMBER_USER.id,
+      temporaryPassword: "TempResetPass99",
+    });
+    expect(res.ok).toBe(true);
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.chatId).toBe("666001");
+    expect(sentMessages[0]?.text).toContain("TempResetPass99");
+    expect(sentMessages[0]?.text).toContain("change this password immediately");
+
+    const { data: userRow } = await supabaseAdmin
+      .from("app_users")
+      .select("must_change_password")
+      .eq("id", MEMBER_USER.id)
+      .single();
+    expect(userRow.must_change_password).toBe(true);
   });
 });

@@ -8,32 +8,40 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { KeyRound } from "lucide-react";
 
 import appCss from "@backend/styles.css?url";
 import favicon from "@/assets/favicon.png";
 import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider } from "@/lib/auth";
-import { LanguageProvider } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { changeMyPassword, signOutAppUser } from "@/lib/auth.functions";
+import { LanguageProvider, useLang } from "@/lib/i18n";
 import { BottomNav, SiteFooter, SiteHeader } from "@/components/jag/SiteChrome";
 
 function NotFoundComponent() {
+  const { t } = useLang();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">
-          Page not found
+          {t("error.notFound")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {t("error.notFoundDesc")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {t("error.goHome")}
           </Link>
         </div>
       </div>
@@ -44,16 +52,16 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const { t } = useLang();
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {t("error.failedLoad")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back
-          home.
+          {t("error.notFoundDesc")}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -63,15 +71,151 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {t("error.tryAgain")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("error.goHome")}
           </a>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function ForcePasswordChangeGate() {
+  const { user, refresh } = useAuth();
+  const { t } = useLang();
+  const updatePassword = useServerFn(changeMyPassword);
+  const signOut = useServerFn(signOutAppUser);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [formError, setFormError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (!user?.mustChangePassword) return null;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError("");
+    if (newPassword.length < 8) {
+      setFormError(t("pw.tooShort"));
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setFormError(t("pw.mismatch"));
+      return;
+    }
+    setBusy(true);
+    try {
+      await updatePassword({ data: { currentPassword, newPassword } });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast.success(t("pw.updated"));
+      await refresh();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Could not update password.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="force-pw-title"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
+    >
+      <div className="w-full max-w-md rounded-3xl border bg-card p-6 shadow-lift sm:p-8">
+        <div className="flex items-center gap-3">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">
+            <KeyRound className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 id="force-pw-title" className="text-lg font-extrabold">
+              {t("pw.forceTitle")}
+            </h2>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {t("pw.forceDesc")}
+        </p>
+
+        <form onSubmit={submit} className="mt-5 space-y-4">
+          <div>
+            <Label htmlFor="force-cur-pw">{t("pw.current")}</Label>
+            <Input
+              id="force-cur-pw"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="force-new-pw">{t("pw.new")}</Label>
+            <Input
+              id="force-new-pw"
+              type="password"
+              required
+              minLength={8}
+              maxLength={128}
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="force-confirm-pw">{t("pw.confirm")}</Label>
+            <Input
+              id="force-confirm-pw"
+              type="password"
+              required
+              minLength={8}
+              maxLength={128}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </div>
+
+          {formError && (
+            <p role="alert" className="text-sm text-destructive">
+              {formError}
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            variant="brand"
+            className="w-full"
+            disabled={busy}
+          >
+            {busy ? t("pw.saving") : t("pw.submit")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full"
+            disabled={busy}
+            onClick={async () => {
+              await signOut();
+              await refresh();
+            }}
+          >
+            {t("nav.logout")}
+          </Button>
+        </form>
       </div>
     </div>
   );
@@ -80,9 +224,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
     head: () => ({
-      // Replace these placeholders with the app's name and description when first building the app.
-      // Each content route, / included, must still set its own head(). Never add og:image or
-      // twitter:image here: every page without its own would inherit the root's preview image.
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -161,6 +302,7 @@ function RootComponent() {
             <SiteFooter />
             <BottomNav />
           </div>
+          <ForcePasswordChangeGate />
         </LanguageProvider>
         <Toaster richColors position="top-center" />
       </AuthProvider>

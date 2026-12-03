@@ -1,11 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { AUDIO_TYPES, IMAGE_TYPES, validateFile } from "./constants";
+import {
+  ACADEMIC_YEARS,
+  AUDIO_TYPES,
+  IMAGE_TYPES,
+  validateFile,
+} from "./constants";
 
 const f = (name: string, type: string, mb: number) => {
   const file = new File(["x"], name, { type });
   Object.defineProperty(file, "size", { value: mb * 1024 * 1024 });
   return file;
 };
+
+describe("ACADEMIC_YEARS", () => {
+  it("spans Pre-university through 7th year and Graduated", () => {
+    expect([...ACADEMIC_YEARS]).toEqual([
+      "Pre-university",
+      "1st year",
+      "2nd year",
+      "3rd year",
+      "4th year",
+      "5th year",
+      "6th year",
+      "7th year",
+      "Graduated",
+    ]);
+  });
+});
 
 describe("validateFile", () => {
   it("accepts a 5 MB JPEG photo", () =>

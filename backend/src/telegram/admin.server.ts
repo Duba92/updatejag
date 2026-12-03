@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { getAppSessionUser, requireAppSessionUser } from "@backend/app-auth.server";
+import { getAppSessionUser, hashPassword, requireAppSessionUser } from "@backend/app-auth.server";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import { constantTimeSecretEquals } from "@backend/telegram/secret-verify.server";
 import {
@@ -354,9 +354,17 @@ export async function getAdminDashboardData() {
       .select("*")
       .order("sent_at", { ascending: false })
       .limit(150),
-    supabaseAdmin.from("profiles").select("id, full_name, university, department"),
+    supabaseAdmin.from("profiles").select("id, full_name, university, department, academic_year"),
     supabaseAdmin.from("posts").select("id, title, status"),
   ]);
+
+  const appUsersRes = await supabaseAdmin.from("app_users").select("id, must_change_password");
+  const mustChangeByUserId = new Map<string, boolean>();
+  if (!appUsersRes.error && appUsersRes.data) {
+    for (const u of appUsersRes.data) {
+      mustChangeByUserId.set(u.id, Boolean(u.must_change_password));
+    }
+  }
 
   if (semestersRes.error) throw new Error(semestersRes.error.message);
   if (subscribersRes.error) throw new Error(subscribersRes.error.message);
@@ -435,6 +443,30 @@ export async function getAdminDashboardData() {
   const expectedBaseUrl = resolvePublicAppBaseUrl();
   const expectedWebhookUrl = expectedBaseUrl ? `${expectedBaseUrl}/api/telegram/webhook` : null;
 
+  const subscriberByProfileId = new Map<string, (typeof enrichedSubscribers)[number]>();
+  for (const sub of enrichedSubscribers) {
+    if (sub.profile_id) {
+      subscriberByProfileId.set(sub.profile_id, sub);
+    }
+  }
+
+  const members = (profilesRes.data ?? [])
+    .map((p) => {
+      const sub = subscriberByProfileId.get(p.id);
+      return {
+        id: p.id,
+        fullName: p.full_name,
+        university: p.university,
+        department: p.department,
+        academicYear: p.academic_year,
+        telegramLinked: Boolean(sub),
+        telegramActive: Boolean(sub && sub.is_active && !sub.bot_blocked),
+        telegramUsername: sub?.telegram_username ?? null,
+        mustChangePassword: mustChangeByUserId.get(p.id) ?? false,
+      };
+    })
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+
   return {
     today,
     botUsername,
@@ -447,6 +479,7 @@ export async function getAdminDashboardData() {
     semesters: semestersRes.data ?? [],
     activeSemester,
     subscribers: enrichedSubscribers,
+    members,
     declarations: enrichedDeclarations,
     unpaidMembers,
     verificationLogs: (logsRes.data ?? []).map((log) => ({
@@ -472,25 +505,17 @@ export async function getAdminDashboardData() {
 }
 
 function resolvePublicAppBaseUrl(): string | null {
-  const envUrl = process.env["APP_BASE_URL"]?.trim();
-  if (envUrl && envUrl.startsWith("https://")) {
-    return envUrl.replace(/\/+$/, "");
-  }
+  const resolved = getAppBaseUrl();
+  if (resolved.startsWith("https://")) return resolved;
   try {
     const origin = getRequestHeader("origin")?.trim();
     if (origin && origin.startsWith("https://")) {
       return origin.replace(/\/+$/, "");
     }
-    const host = (getRequestHeader("x-forwarded-host") ?? getRequestHeader("host"))?.trim();
-    const proto = (getRequestHeader("x-forwarded-proto") ?? "https").split(",")[0]?.trim();
-    if (host && proto === "https") {
-      return `https://${host.replace(/\/+$/, "")}`;
-    }
   } catch {
-    // No active HTTP request context (e.g. unit tests)
+    // No active HTTP request context
   }
-  const fallback = getAppBaseUrl();
-  return fallback.startsWith("https://") ? fallback : null;
+  return null;
 }
 
 export async function syncAdminTelegramWebhook() {
@@ -524,6 +549,105 @@ export async function sendAdminTestTelegramMessage() {
     text: "✅ JAG Bot connection test succeeded! Admin notifications are working.",
   });
   return { ok: true };
+}
+
+export async function resetMemberPasswordViaTelegram(input: {
+  targetUserId: string;
+  temporaryPassword?: string | undefined;
+}) {
+  await requireAppAdminUser();
+
+  const customPw = input.temporaryPassword?.trim();
+  if (
+    customPw !== undefined &&
+    customPw.length > 0 &&
+    (customPw.length < 8 || customPw.length > 128)
+  ) {
+    throw new Error("Temporary password must be between 8 and 128 characters.");
+  }
+
+  const [
+    { data: account, error: accErr },
+    { data: profile, error: profErr },
+    { data: subscriber, error: subErr },
+  ] = await Promise.all([
+    supabaseAdmin.from("app_users").select("id").eq("id", input.targetUserId).maybeSingle(),
+    supabaseAdmin
+      .from("profiles")
+      .select("id, full_name")
+      .eq("id", input.targetUserId)
+      .maybeSingle(),
+    supabaseAdmin
+      .from("telegram_subscribers")
+      .select("id, telegram_chat_id, telegram_username, is_active, bot_blocked")
+      .eq("profile_id", input.targetUserId)
+      .maybeSingle(),
+  ]);
+
+  if (accErr || profErr || subErr) {
+    throw new Error("Could not load member details.");
+  }
+  if (!account || !profile) {
+    throw new Error("Member account not found.");
+  }
+  if (!subscriber) {
+    throw new Error(
+      "This member has not linked their Telegram account yet. Ask them to link Telegram in Settings first.",
+    );
+  }
+  if (!subscriber.is_active || subscriber.bot_blocked) {
+    throw new Error(
+      "This member's Telegram bot chat is paused or blocked. Ask them to send /start to the JAG bot first.",
+    );
+  }
+
+  const tempPassword =
+    customPw && customPw.length >= 8
+      ? customPw
+      : `JAG-${randomBytes(4).toString("hex")}-${randomBytes(2).toString("hex").toUpperCase()}`;
+
+  const newHash = await hashPassword(tempPassword);
+  const { error: updErr } = await supabaseAdmin
+    .from("app_users")
+    .update({ password_hash: newHash, must_change_password: true })
+    .eq("id", input.targetUserId);
+
+  if (updErr) {
+    const code = (updErr as { code?: string }).code ?? "";
+    const msg = updErr.message.toLowerCase();
+    if (code === "42703" || code === "PGRST204" || msg.includes("must_change_password")) {
+      throw new Error(
+        "Database migration 0008 is required. Run migration 0008_password_reset_and_must_change.sql in your Supabase SQL Editor.",
+      );
+    }
+    throw new Error("Failed to reset member password.");
+  }
+
+  // Revoke existing sessions so the member signs in using the temporary password
+  await supabaseAdmin.from("app_sessions").delete().eq("user_id", input.targetUserId);
+
+  const signInUrl = `${getAppBaseUrl()}/auth`;
+  await sendTelegramMessage({
+    chatId: subscriber.telegram_chat_id,
+    text: [
+      "🔐 JAG Temporary Password Reset",
+      "",
+      `Hello ${profile.full_name},`,
+      "An association administrator has reset your JAG website password.",
+      "",
+      `Temporary password: ${tempPassword}`,
+      "",
+      `Sign in at: ${signInUrl}`,
+      "For your security, you will be required to change this password immediately after signing in.",
+    ].join("\n"),
+  });
+
+  return {
+    ok: true,
+    memberName: profile.full_name,
+    telegramUsername: subscriber.telegram_username,
+    deliveredViaTelegram: true,
+  };
 }
 
 export async function triggerAdminRemindersNow(bypassFrequencyCheck = false) {

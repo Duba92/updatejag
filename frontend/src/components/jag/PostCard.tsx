@@ -7,11 +7,13 @@ import {
   MessageCircle,
   PlayCircle,
 } from "lucide-react";
+import { translateCategory, useLang } from "@/lib/i18n";
 import { authorName, authorSchool, plainText, type Post } from "@/lib/posts";
 import { youtubeThumb } from "@/lib/youtube";
 import { UserAvatar } from "./UserAvatar";
 
 export function PostCard({ post }: { post: Post }) {
+  const { lang } = useLang();
   const cover =
     post.images[0]?.url ??
     (post.youtube_id ? youtubeThumb(post.youtube_id) : post.audioCover?.url);
@@ -37,7 +39,7 @@ export function PostCard({ post }: { post: Post }) {
       <div className="flex flex-1 flex-col p-4 md:p-5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-accent px-2.5 py-1 font-semibold text-accent-foreground">
-            {post.category}
+            {translateCategory(post.category, lang)}
           </span>
           <span className="ml-auto flex gap-1.5 text-muted-foreground">
             {post.images.length > 0 && (

@@ -5,6 +5,7 @@ import { Bell } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
+import { useLang } from "@/lib/i18n";
 import {
   getMyNotifications,
   markMyNotificationsRead,
@@ -27,18 +28,21 @@ export const Route = createFileRoute("/_authenticated/notifications")({
   component: Notifications,
 });
 
-const TEXT: Record<string, string> = {
-  like: "liked your post",
-  comment: "commented on your post",
-  reply: "replied to your comment",
-  follow: "started following you",
-};
-
 function Notifications() {
   const { user } = useAuth();
+  const { t } = useLang();
   const qc = useQueryClient();
   const loadNotifications = useServerFn(getMyNotifications);
   const markRead = useServerFn(markMyNotificationsRead);
+
+  const actionText = (type: string) => {
+    if (type === "like") return t("notifications.like");
+    if (type === "comment") return t("notifications.comment");
+    if (type === "reply") return t("notifications.reply");
+    if (type === "follow") return t("notifications.follow");
+    return type;
+  };
+
   const { data, isLoading } = useQuery({
     queryKey: ["notifications", user?.id],
     enabled: !!user,
@@ -55,7 +59,7 @@ function Notifications() {
   });
   useEffect(() => {
     if (!data?.some((n) => !n.read)) return;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         await markRead();
         qc.invalidateQueries({ queryKey: ["unread"] });
@@ -68,22 +72,22 @@ function Notifications() {
         );
       }
     }, 1500);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [data, user, qc, markRead]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-3xl font-extrabold">Notifications</h1>
+      <h1 className="text-3xl font-extrabold">{t("notifications.title")}</h1>
       {isLoading ? (
         <div className="mt-6 h-40 animate-pulse rounded-3xl bg-muted" />
       ) : !data?.length ? (
         <div className="mt-8 rounded-3xl border border-dashed p-14 text-center">
           <Bell className="mx-auto h-10 w-10 text-muted-foreground" />
           <p className="mt-3 font-display text-lg font-bold">
-            You're all caught up
+            {t("notifications.emptyTitle")}
           </p>
           <p className="text-sm text-muted-foreground">
-            Likes, comments and new followers show up here.
+            {t("notifications.emptyDesc")}
           </p>
         </div>
       ) : (
@@ -108,7 +112,7 @@ function Notifications() {
                 >
                   {n.actor?.full_name || "A student"}
                 </Link>{" "}
-                {TEXT[n.type] ?? n.type}
+                {actionText(n.type)}
                 {n.post && (
                   <>
                     {" "}

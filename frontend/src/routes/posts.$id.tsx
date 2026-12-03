@@ -10,6 +10,7 @@ import {
   getMyInteractions,
   togglePostInteraction,
 } from "@/lib/app.functions";
+import { translateCategory, useLang } from "@/lib/i18n";
 import { authorName, authorSchool, postQuery } from "@/lib/posts";
 import { cleanHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export const Route = createFileRoute("/posts/$id")({
 function PostPage() {
   const { id } = Route.useParams();
   const { user } = useAuth();
+  const { t, lang } = useLang();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: post, isLoading } = useQuery(postQuery(id));
@@ -70,7 +72,7 @@ function PostPage() {
         data: { postId: id, kind: kind === "likes" ? "like" : "bookmark" },
       });
       if (kind === "bookmarks")
-        toast.success(result.active ? "Saved" : "Removed from saved");
+        toast.success(result.active ? t("post.saved") : t("post.removedSaved"));
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-interactions", id] });
@@ -81,7 +83,7 @@ function PostPage() {
   });
 
   const remove = async () => {
-    if (!confirm("Delete this post? This can't be undone.")) return;
+    if (!confirm(t("post.deleteConfirm"))) return;
     try {
       await deletePost({ data: { postId: id } });
     } catch (error) {
@@ -89,7 +91,7 @@ function PostPage() {
         error instanceof Error ? error.message : "Post could not be deleted.",
       );
     }
-    toast.success("Post deleted");
+    toast.success(t("post.deleted"));
     qc.invalidateQueries({ queryKey: ["posts"] });
     navigate({ to: "/" });
   };
@@ -104,7 +106,7 @@ function PostPage() {
       }
     } else {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
+      toast.success(t("post.linkCopied"));
     }
   };
 
@@ -118,16 +120,16 @@ function PostPage() {
   if (!post)
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <h1 className="text-2xl font-bold">This post isn't available</h1>
+        <h1 className="text-2xl font-bold">{t("post.unavailableTitle")}</h1>
         <p className="mt-2 text-muted-foreground">
-          It may have been removed or is still a draft.
+          {t("post.unavailableDesc")}
         </p>
         <Link
           to="/explore"
           search={{ q: "", tab: "all", sort: "latest" }}
           className="mt-4 inline-block font-semibold text-brand"
         >
-          Explore other posts
+          {t("post.exploreOthers")}
         </Link>
       </div>
     );
@@ -141,11 +143,11 @@ function PostPage() {
           search={{ category: post.category }}
           className="rounded-full bg-accent px-3 py-1 font-semibold text-accent-foreground"
         >
-          {post.category}
+          {translateCategory(post.category, lang)}
         </Link>
         {post.status === "draft" && (
           <span className="rounded-full bg-muted px-3 py-1 font-semibold">
-            Draft
+            {t("post.draft")}
           </span>
         )}
       </div>
@@ -179,7 +181,12 @@ function PostPage() {
         </div>
         {isOwner && (
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" aria-label="Edit" asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("post.edit")}
+              asChild
+            >
               <Link to="/create" search={{ edit: post.id }}>
                 <Pencil />
               </Link>
@@ -187,7 +194,7 @@ function PostPage() {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Delete"
+              aria-label={t("post.delete")}
               onClick={remove}
             >
               <Trash2 />
@@ -219,20 +226,6 @@ function PostPage() {
           <YouTubeEmbed id={post.youtube_id} title={post.title} />
         </div>
       )}
-      {post.tags.length > 0 && (
-        <div className="mt-8 flex flex-wrap gap-2">
-          {post.tags.map((t) => (
-            <Link
-              key={t}
-              to="/explore"
-              search={{ q: t, tab: "all", sort: "latest" }}
-              className="text-sm text-brand"
-            >
-              #{t}
-            </Link>
-          ))}
-        </div>
-      )}
 
       <div className="sticky bottom-16 z-30 -mx-4 mt-8 flex items-center gap-1 border-y bg-background/95 px-2 py-2 backdrop-blur md:static md:mx-0 md:gap-2 md:bg-transparent md:px-0 md:py-3">
         <Button
@@ -251,10 +244,10 @@ function PostPage() {
           aria-pressed={!!mine?.saved}
         >
           <Bookmark className={cn(mine?.saved && "fill-current")} />{" "}
-          {mine?.saved ? "Saved" : "Save"}
+          {mine?.saved ? t("post.saved") : t("post.save")}
         </Button>
         <Button variant="ghost" onClick={share}>
-          <Share2 /> Share
+          <Share2 /> {t("post.share")}
         </Button>
         <span className="ml-auto flex items-center gap-1 text-sm text-muted-foreground">
           <Eye className="h-4 w-4" /> {post.view_count}

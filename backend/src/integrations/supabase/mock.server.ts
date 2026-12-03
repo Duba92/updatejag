@@ -8,6 +8,7 @@ type AppUserRow = {
   id: string;
   phone: string | null;
   password_hash: string | null;
+  must_change_password: boolean;
   created_at: string;
 };
 
@@ -275,9 +276,27 @@ function createSeedDb(): MockDb {
 
   return {
     app_users: [
-      { id: author1, phone: "+251911000101", password_hash: null, created_at: daysAgo(30) },
-      { id: author2, phone: "+251911000102", password_hash: null, created_at: daysAgo(25) },
-      { id: author3, phone: "+251911000103", password_hash: null, created_at: daysAgo(20) },
+      {
+        id: author1,
+        phone: "+251911000101",
+        password_hash: null,
+        must_change_password: false,
+        created_at: daysAgo(30),
+      },
+      {
+        id: author2,
+        phone: "+251911000102",
+        password_hash: null,
+        must_change_password: false,
+        created_at: daysAgo(25),
+      },
+      {
+        id: author3,
+        phone: "+251911000103",
+        password_hash: null,
+        must_change_password: false,
+        created_at: daysAgo(20),
+      },
     ],
     app_sessions: [],
     app_auth_rate_limits: [],
@@ -1093,8 +1112,15 @@ export function executeMockRpc(fn: string, args: Record<string, unknown> = {}): 
     const userId = existing ? existing.id : randomUUID();
     if (existing) {
       existing.password_hash = passwordHash;
+      existing.must_change_password = false;
     } else {
-      db.app_users.push({ id: userId, phone, password_hash: passwordHash, created_at: now });
+      db.app_users.push({
+        id: userId,
+        phone,
+        password_hash: passwordHash,
+        must_change_password: false,
+        created_at: now,
+      });
     }
 
     const profile = db.profiles.find((p) => p.id === userId);

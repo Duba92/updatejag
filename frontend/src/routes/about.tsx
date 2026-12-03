@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -22,30 +23,20 @@ export const Route = createFileRoute("/about")({
 });
 
 function About() {
+  const { t } = useLang();
   return (
     <div className="prose-jag mx-auto max-w-3xl px-4 py-14">
-      <h1 className="text-4xl font-extrabold">About JAG</h1>
-      <p className="text-lg text-muted-foreground">
-        JAG — the Jatani Ali Generation Students Association (Waldeenna
-        Barattootaa Dhaloota Jaatanii Alii) — is a community for students of
-        Haramaya University who share what they've lived through so the next
-        student has an easier path. One student's experience can become another
-        student's guide.
-      </p>
-      <h2 id="guidelines">Community guidelines</h2>
+      <h1 className="text-4xl font-extrabold">{t("about.title")}</h1>
+      <p className="text-lg text-muted-foreground">{t("about.intro")}</p>
+      <h2 id="guidelines">{t("about.guidelines")}</h2>
       <ul>
-        <li>Be honest. Share what really happened, good and bad.</li>
-        <li>Be kind. Disagree with ideas, never attack people.</li>
-        <li>Only upload photos and audio you have the right to share.</li>
-        <li>No hate speech, harassment, spam or exam cheating material.</li>
+        <li>{t("about.g1")}</li>
+        <li>{t("about.g2")}</li>
+        <li>{t("about.g3")}</li>
+        <li>{t("about.g4")}</li>
       </ul>
-      <h2 id="privacy">Privacy & terms</h2>
-      <p>
-        Your phone number is used only to sign you in and is never shown to
-        other students. Your name, university, department and bio are public on
-        your profile. You can edit or delete your own posts at any time. Content
-        that breaks the guidelines may be removed.
-      </p>
+      <h2 id="privacy">{t("about.privacy")}</h2>
+      <p>{t("about.privacyText")}</p>
     </div>
   );
 }

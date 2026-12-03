@@ -400,11 +400,46 @@ export async function getAppMediaSignedUrl(ref: string) {
   return data.signedUrl;
 }
 
-async function triggerTelegramPostPublishedNotification(postId: string) {
+export async function getPublicAppDonationInfo(): Promise<{
+  semesterName: string;
+  contributionAmountEtb: number;
+  paymentAccountInfo: string;
+  paymentInstructions: string;
+  botUsername: string | null;
+} | null> {
+  const [{ findActiveSemester }, { getTelegramBotUsername }] = await Promise.all([
+    import("@backend/telegram/telegram-scheduler.server"),
+    import("@backend/telegram/telegram-api.server"),
+  ]);
+
+  let semester = await findActiveSemester().catch(() => null);
+  if (!semester) {
+    const { data } = await supabaseAdmin
+      .from("semesters")
+      .select("*")
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    semester = data ?? null;
+  }
+
+  if (!semester) return null;
+  const botUsername = await getTelegramBotUsername().catch(() => null);
+
+  return {
+    semesterName: semester.name,
+    contributionAmountEtb: Number(semester.contribution_amount_etb),
+    paymentAccountInfo: semester.payment_account_info,
+    paymentInstructions: semester.payment_instructions,
+    botUsername,
+  };
+}
+
+async function triggerTelegramPostPublishedNotification(postId: string, isUpdate = false) {
   try {
     const { enqueuePostPublishedNotification, processSingleOutboxJob } =
       await import("@backend/telegram/telegram-outbox.server");
-    const enqueued = await enqueuePostPublishedNotification(postId);
+    const enqueued = await enqueuePostPublishedNotification(postId, { isUpdate });
     if (enqueued.enqueued && enqueued.outboxId) {
       await processSingleOutboxJob(enqueued.outboxId);
     }
@@ -423,6 +458,7 @@ export async function saveAppPostText(input: {
   youtubeUrl: string | null;
   youtubeId: string | null;
   audioTitle: string | null;
+  notifyOnUpdate?: boolean | undefined;
 }) {
   const user = await requireAppSessionUser();
   const row = {
@@ -460,7 +496,13 @@ export async function saveAppPostText(input: {
     if (!data) throw new Error("You can only edit your own posts.");
 
     if (existing.status !== "published" && input.status === "published") {
-      await triggerTelegramPostPublishedNotification(data.id);
+      await triggerTelegramPostPublishedNotification(data.id, false);
+    } else if (
+      existing.status === "published" &&
+      input.status === "published" &&
+      input.notifyOnUpdate
+    ) {
+      await triggerTelegramPostPublishedNotification(data.id, true);
     }
     return data.id;
   }
@@ -473,7 +515,7 @@ export async function saveAppPostText(input: {
   if (!data) throw new Error("The post could not be saved.");
 
   if (input.status === "published") {
-    await triggerTelegramPostPublishedNotification(data.id);
+    await triggerTelegramPostPublishedNotification(data.id, false);
   }
   return data.id;
 }

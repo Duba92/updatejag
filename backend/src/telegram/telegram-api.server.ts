@@ -1,3 +1,5 @@
+import { getRequestHeader } from "@tanstack/react-start/server";
+
 export type TelegramInlineKeyboardButton = {
   text: string;
   callback_data?: string;
@@ -80,11 +82,39 @@ export function getTelegramAdminChatId(): string | null {
   return chatId ? chatId : null;
 }
 
+function normalizeBaseUrl(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const withProto =
+    trimmed.startsWith("http://") || trimmed.startsWith("https://")
+      ? trimmed
+      : `https://${trimmed}`;
+  return withProto.replace(/\/+$/, "");
+}
+
 export function getAppBaseUrl(): string {
-  const raw = process.env["APP_BASE_URL"]?.trim();
-  if (raw) {
-    return raw.replace(/\/+$/, "");
+  const envUrl = normalizeBaseUrl(process.env["APP_BASE_URL"]);
+  if (envUrl && envUrl.startsWith("https://") && !envUrl.includes("localhost")) {
+    return envUrl;
   }
+  try {
+    const origin = normalizeBaseUrl(getRequestHeader("origin"));
+    if (origin && origin.startsWith("https://")) {
+      return origin;
+    }
+    const host = (getRequestHeader("x-forwarded-host") ?? getRequestHeader("host"))?.trim();
+    const proto = (getRequestHeader("x-forwarded-proto") ?? "https").split(",")[0]?.trim();
+    if (host && proto === "https" && !host.startsWith("localhost")) {
+      return `https://${host.replace(/\/+$/, "")}`;
+    }
+  } catch {
+    // No active HTTP request context (e.g. unit tests or background jobs)
+  }
+  const prodUrl = normalizeBaseUrl(process.env["VERCEL_PROJECT_PRODUCTION_URL"]);
+  if (prodUrl) return prodUrl;
+  const vercelUrl = normalizeBaseUrl(process.env["VERCEL_URL"]);
+  if (vercelUrl) return vercelUrl;
+  if (envUrl) return envUrl;
   return "http://localhost:3000";
 }
 

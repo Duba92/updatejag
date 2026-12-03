@@ -42,3 +42,17 @@ export const signOutAppUser = createServerFn({ method: "POST" }).handler(
     return signOutAppAccount();
   },
 );
+
+export const changeMyPassword = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        currentPassword: z.string().min(1).max(128),
+        newPassword: z.string().min(8).max(128),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { changeMyAppPassword } = await import("@backend/app-auth.server");
+    return changeMyAppPassword(data);
+  });

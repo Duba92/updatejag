@@ -28,38 +28,53 @@ export function stripHtmlToExcerpt(html: string, maxLength = 220): string {
   return `${clean}…`;
 }
 
+export function extractFirstSentence(html: string, maxLength = 220): string {
+  const text = stripHtmlToExcerpt(html, 1000);
+  if (!text) return "";
+  const match = text.match(/^.+?[.!?](?=\s|$)/);
+  const sentence = (match ? match[0] : text).trim();
+  if (sentence.length <= maxLength) return sentence;
+  const sliced = sentence.slice(0, maxLength);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const clean = lastSpace > Math.floor(maxLength * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${clean}…`;
+}
+
 export function formatPostPublishedTelegramMessage(input: {
   postId: string;
   title: string;
-  excerpt: string;
+  category: string;
+  firstSentence: string;
   authorName: string | null;
-  publishedAt: string;
+  isUpdate?: boolean;
 }): string {
   const postUrl = `${getAppBaseUrl()}/posts/${input.postId}`;
-  const dateLabel = input.publishedAt.slice(0, 10);
-  const lines = ["🆕 New JAG Update!", "", `Title: ${input.title}`];
+  const header = input.isUpdate ? "🔄 Updated JAG Post!" : "🆕 New JAG Update!";
+  const lines = [header, "", `Title: ${input.title}`, `Category: ${input.category}`];
 
-  if (input.excerpt) {
-    lines.push("", input.excerpt);
-  }
-
-  lines.push("");
   if (input.authorName) {
     lines.push(`Author: ${input.authorName}`);
   }
-  lines.push(`Published: ${dateLabel}`);
+
+  if (input.firstSentence) {
+    lines.push("", input.firstSentence);
+  }
+
   lines.push("", "Read more:", postUrl, "", "Stay connected with JAG!");
   return lines.join("\n");
 }
 
-export async function enqueuePostPublishedNotification(postId: string): Promise<{
+export async function enqueuePostPublishedNotification(
+  postId: string,
+  opts?: { isUpdate?: boolean },
+): Promise<{
   enqueued: boolean;
   outboxId?: string;
   reason?: string;
 }> {
   const { data: post, error: postError } = await supabaseAdmin
     .from("posts")
-    .select("id, title, body, status, is_sample, author_id, sample_author, created_at, updated_at")
+    .select("id, title, category, body, status, is_sample, author_id, sample_author")
     .eq("id", postId)
     .maybeSingle();
 
@@ -78,9 +93,9 @@ export async function enqueuePostPublishedNotification(postId: string): Promise<
     if (author?.full_name) authorName = author.full_name;
   }
 
-  const eventKey = `post_published:${post.id}`;
-  const excerpt = stripHtmlToExcerpt(post.body);
-  const publishedAt = post.updated_at || post.created_at;
+  const isUpdate = Boolean(opts?.isUpdate);
+  const eventKey = isUpdate ? `post_updated:${post.id}:${Date.now()}` : `post_published:${post.id}`;
+  const firstSentence = extractFirstSentence(post.body);
 
   const { data: inserted, error: insertError } = await supabaseAdmin
     .from("telegram_notification_outbox")
@@ -91,9 +106,10 @@ export async function enqueuePostPublishedNotification(postId: string): Promise<
       payload: {
         postId: post.id,
         title: post.title,
-        excerpt,
+        category: post.category,
+        firstSentence,
         authorName,
-        publishedAt,
+        isUpdate,
       },
       status: "PENDING",
       attempt_count: 0,
@@ -152,7 +168,7 @@ export async function processSingleOutboxJob(outboxId: string): Promise<{
 
   const { data: post } = await supabaseAdmin
     .from("posts")
-    .select("id, title, body, status, is_sample, author_id, sample_author, created_at, updated_at")
+    .select("id, title, category, body, status, is_sample, author_id, sample_author")
     .eq("id", job.post_id)
     .maybeSingle();
 
@@ -188,12 +204,14 @@ export async function processSingleOutboxJob(outboxId: string): Promise<{
     authorName = author?.full_name ?? null;
   }
 
+  const isUpdate = Boolean((job.payload as { isUpdate?: unknown })?.isUpdate);
   const text = formatPostPublishedTelegramMessage({
     postId: post.id,
     title: post.title,
-    excerpt: stripHtmlToExcerpt(post.body),
+    category: post.category,
+    firstSentence: extractFirstSentence(post.body),
     authorName,
-    publishedAt: post.created_at || post.updated_at,
+    isUpdate,
   });
 
   const { data: subscribers, error: subErr } = await supabaseAdmin

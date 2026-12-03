@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
 import { postsQuery } from "@/lib/posts";
 import { POST_CATEGORIES } from "@/lib/constants";
+import { translateCategory, useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/experiences")({
@@ -33,15 +34,14 @@ export const Route = createFileRoute("/experiences")({
 
 function Experiences() {
   const { category } = Route.useSearch();
+  const { t, lang } = useLang();
   const { data, isLoading } = useQuery(postsQuery({ category, limit: 60 }));
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
       <h1 className="text-2xl font-extrabold md:text-4xl">
-        {category ?? "Student experiences"}
+        {category ? translateCategory(category, lang) : t("experiences.title")}
       </h1>
-      <p className="mt-2 text-muted-foreground">
-        Honest stories from students who've been where you are.
-      </p>
+      <p className="mt-2 text-muted-foreground">{t("experiences.subtitle")}</p>
       <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:mt-6 md:px-0">
         <Link
           to="/experiences"
@@ -51,7 +51,7 @@ function Experiences() {
             !category ? "bg-primary text-primary-foreground" : "bg-secondary",
           )}
         >
-          All
+          {t("experiences.all")}
         </Link>
         {POST_CATEGORIES.map((c) => (
           <Link
@@ -65,7 +65,7 @@ function Experiences() {
                 : "bg-secondary text-muted-foreground",
             )}
           >
-            {c}
+            {translateCategory(c, lang)}
           </Link>
         ))}
       </div>
@@ -79,13 +79,13 @@ function Experiences() {
       {!isLoading && !data?.length && (
         <div className="mt-8 rounded-3xl border border-dashed p-14 text-center">
           <p className="font-display text-xl font-bold">
-            No experiences here yet
+            {t("experiences.empty")}
           </p>
           <Link
             to="/create"
             className="mt-2 inline-block font-semibold text-brand"
           >
-            Share the first one →
+            {t("experiences.shareFirst")}
           </Link>
         </div>
       )}

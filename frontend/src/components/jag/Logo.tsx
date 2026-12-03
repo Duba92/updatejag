@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import logoUrl from "@/assets/jag-logo.jpg";
 export const ORG_NAME = "Jatani Ali Generation (JAG) Students Association";
@@ -10,6 +11,7 @@ export function Logo({
   className?: string;
   inverted?: boolean;
 }) {
+  const { t } = useLang();
   return (
     <Link
       to="/"
@@ -30,7 +32,7 @@ export function Logo({
             inverted ? "text-primary-foreground" : "text-primary",
           )}
         >
-          JAG
+          {t("brand.short")}
         </span>
         <span
           className={cn(
@@ -38,7 +40,7 @@ export function Logo({
             inverted ? "text-primary-foreground/70" : "text-muted-foreground",
           )}
         >
-          Jatani Ali Generation Students Association
+          {t("brand.full")}
         </span>
       </span>
     </Link>

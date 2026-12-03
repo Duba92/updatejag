@@ -112,6 +112,21 @@ export const sendTestTelegramMessage = createServerFn({
   return sendAdminTestTelegramMessage();
 });
 
+export const resetMemberPassword = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        targetUserId: uuid,
+        temporaryPassword: z.string().trim().max(128).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { resetMemberPasswordViaTelegram } =
+      await import("@backend/telegram/admin.server");
+    return resetMemberPasswordViaTelegram(data);
+  });
+
 export const getMyTelegramStatus = createServerFn({ method: "GET" }).handler(
   async () => {
     const { getMyTelegramOverview } =

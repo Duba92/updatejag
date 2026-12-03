@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -7,9 +7,6 @@ import {
   CheckCircle2,
   ImagePlus,
   Loader2,
-  Mic,
-  Music,
-  Square,
   X,
   Youtube,
   AlertCircle,
@@ -25,21 +22,19 @@ import {
   updatePostMedia,
 } from "@/lib/app.functions";
 import {
-  AUDIO_TYPES,
   IMAGE_TYPES,
-  MAX_AUDIO_MB,
   MAX_IMAGE_MB,
   MAX_IMAGES,
   POST_CATEGORIES,
   validateFile,
 } from "@/lib/constants";
+import { translateCategory, useLang } from "@/lib/i18n";
 import { extractYouTubeId } from "@/lib/youtube";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RichEditor } from "@/components/jag/RichEditor";
 import { YouTubeEmbed } from "@/components/jag/YouTubeEmbed";
-import { AudioPlayer } from "@/components/jag/AudioPlayer";
 
 export const Route = createFileRoute("/_authenticated/create")({
   validateSearch: (
@@ -53,7 +48,7 @@ export const Route = createFileRoute("/_authenticated/create")({
       {
         name: "description",
         content:
-          "Write, add photos, audio and YouTube videos to share your experience.",
+          "Write, add photos and YouTube videos to share your experience.",
       },
       { property: "og:title", content: "Share your experience — JAG" },
       {
@@ -75,11 +70,11 @@ type Img = {
   existing?: Media;
   status?: "uploading" | "done" | "error";
 };
-type Aud = { preview: string; file?: Blob; name: string; existing?: Media };
 
 function Create() {
   const { edit } = Route.useSearch();
   const { user } = useAuth();
+  const { t, lang } = useLang();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const loadOwnedPost = useServerFn(getOwnedPost);
@@ -87,18 +82,16 @@ function Create() {
   const addMedia = useServerFn(addPostMedia);
   const updateMedia = useServerFn(updatePostMedia);
   const removeMedia = useServerFn(removePostMedia);
+
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<string>(POST_CATEGORIES[0]);
-  const [tags, setTags] = useState("");
+  const [wasPublished, setWasPublished] = useState(false);
+  const [notifyOnUpdate, setNotifyOnUpdate] = useState(false);
   const [images, setImages] = useState<Img[]>([]);
   const [removed, setRemoved] = useState<Media[]>([]);
-  const [audio, setAudio] = useState<Aud | null>(null);
-  const [audioTitle, setAudioTitle] = useState("");
   const [yt, setYt] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [recording, setRecording] = useState(false);
-  const rec = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
     if (!edit) return;
@@ -109,9 +102,8 @@ function Create() {
         setTitle(p.title);
         setBody(p.body);
         setCategory(p.category);
-        setTags(p.tags.join(", "));
+        setWasPublished(p.status === "published");
         setYt(p.youtube_url ?? "");
-        setAudioTitle(p.audio_title ?? "");
         setImages(
           p.images.map((m) => ({
             key: m.id,
@@ -121,12 +113,6 @@ function Create() {
             status: "done",
           })),
         );
-        if (p.audio)
-          setAudio({
-            preview: p.audio.url,
-            name: "Current audio",
-            existing: p.audio,
-          });
       })
       .catch((error: unknown) =>
         toast.error(
@@ -167,48 +153,6 @@ function Create() {
     if (img.existing) setRemoved((r) => [...r, img.existing!]);
     setImages((cur) => cur.filter((i) => i.key !== img.key));
   };
-  const pickAudio = (f?: File) => {
-    if (!f) return;
-    const err = validateFile(f, AUDIO_TYPES, MAX_AUDIO_MB);
-    if (err) return void toast.error(err);
-    if (audio?.existing) setRemoved((r) => [...r, audio.existing!]);
-    setAudio({ preview: URL.createObjectURL(f), file: f, name: f.name });
-  };
-  const toggleRecord = async () => {
-    if (recording) {
-      rec.current?.stop();
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      mr.ondataavailable = (e) => chunks.push(e.data);
-      mr.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-        const ext = (mr.mimeType || "audio/webm").includes("mp4")
-          ? "m4a"
-          : (mr.mimeType || "").includes("ogg")
-            ? "ogg"
-            : "webm";
-        if (audio?.existing) setRemoved((r) => [...r, audio.existing!]);
-        setAudio({
-          preview: URL.createObjectURL(blob),
-          file: blob,
-          name: `recording.${ext}`,
-        });
-        setRecording(false);
-      };
-      mr.start();
-      rec.current = mr;
-      setRecording(true);
-    } catch {
-      toast.error(
-        "Microphone access was blocked. Allow it in your browser to record.",
-      );
-    }
-  };
 
   const save = async (status: "draft" | "published") => {
     if (!user) return;
@@ -220,13 +164,12 @@ function Create() {
       status === "published" &&
       body.replace(/<[^>]+>/g, "").trim().length < 10 &&
       !images.length &&
-      !audio &&
       !ytId
     )
       return void toast.error(
-        "Add some writing, a photo, audio or a video before publishing.",
+        "Add some writing, a photo, or a video before publishing.",
       );
-    if (ytInvalid) return void toast.error("That YouTube link isn't valid.");
+    if (ytInvalid) return void toast.error(t("create.youtubeInvalid"));
     setBusy(status);
     try {
       const postId = await saveText({
@@ -236,14 +179,12 @@ function Create() {
           body,
           category,
           status,
-          tags: tags
-            .split(",")
-            .map((t) => t.trim().replace(/^#/, "").toLowerCase())
-            .filter(Boolean)
-            .slice(0, 10),
+          tags: [],
           youtubeUrl: ytId ? yt.trim() : null,
           youtubeId: ytId,
-          audioTitle: audio ? audioTitle.trim() || null : null,
+          audioTitle: null,
+          notifyOnUpdate:
+            status === "published" && wasPublished ? notifyOnUpdate : false,
         },
       });
 
@@ -292,24 +233,6 @@ function Create() {
           );
         }
       }
-      if (audio?.file) {
-        try {
-          const up = await uploadFile("post-audio", audio.file, audio.name);
-          await addMedia({
-            data: {
-              postId,
-              kind: "audio",
-              bucket: up.bucket as "post-audio",
-              path: `${up.bucket}/${up.path}`,
-              ref: up.ref,
-              caption: null,
-              position: 0,
-            },
-          });
-        } catch {
-          failures.push(audio.name);
-        }
-      }
       qc.invalidateQueries({ queryKey: ["posts"] });
       qc.invalidateQueries({ queryKey: ["post", postId] });
       qc.invalidateQueries({ queryKey: ["drafts"] });
@@ -319,9 +242,7 @@ function Create() {
         );
       } else
         toast.success(
-          status === "draft"
-            ? "Draft saved"
-            : "Published! Thanks for guiding someone.",
+          status === "draft" ? t("create.savedDraft") : t("create.published"),
         );
       navigate({ to: "/posts/$id", params: { id: postId } });
     } catch (e) {
@@ -336,59 +257,48 @@ function Create() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-3xl font-extrabold">
-        {edit ? "Edit post" : "Share your experience"}
+        {edit ? t("create.editTitle") : t("create.newTitle")}
       </h1>
-      <p className="mt-1 text-muted-foreground">
-        Combine writing, photos, audio and a YouTube video — whatever helps tell
-        your story.
-      </p>
+      <p className="mt-1 text-muted-foreground">{t("create.subtitle")}</p>
 
       <div className="mt-8 space-y-6">
         <div>
-          <Label htmlFor="t">Title</Label>
+          <Label htmlFor="t">{t("create.titleLabel")}</Label>
           <Input
             id="t"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
-            placeholder="e.g. How I survived my first exams"
+            placeholder={t("create.titlePlaceholder")}
             className="mt-1 h-12 text-lg font-semibold"
           />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="c">Category</Label>
-            <select
-              id="c"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
-            >
-              {POST_CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="tg">Tags</Label>
-            <Input
-              id="tg"
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder="gpa, freshman, tips"
-              className="mt-1 h-10"
-            />
-          </div>
+        <div>
+          <Label htmlFor="c">{t("create.categoryLabel")}</Label>
+          <select
+            id="c"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+          >
+            {POST_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {translateCategory(c, lang)}
+              </option>
+            ))}
+          </select>
         </div>
         <div>
-          <Label>Your story</Label>
+          <Label>{t("create.storyLabel")}</Label>
           <div className="mt-1">
             <RichEditor value={body} onChange={setBody} />
           </div>
         </div>
 
         <fieldset className="rounded-2xl border p-4">
-          <legend className="px-2 text-sm font-semibold">Photos</legend>
+          <legend className="px-2 text-sm font-semibold">
+            {t("create.photosLegend")}
+          </legend>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {images.map((img) => (
               <div key={img.key} className="space-y-1">
@@ -400,7 +310,7 @@ function Create() {
                   />
                   <button
                     type="button"
-                    aria-label="Remove photo"
+                    aria-label={t("create.removePhoto")}
                     onClick={() => removeImage(img)}
                     className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-background/90"
                   >
@@ -432,7 +342,7 @@ function Create() {
                       ),
                     )
                   }
-                  placeholder="Caption"
+                  placeholder={t("create.captionPlaceholder")}
                   className="h-8 text-xs"
                   maxLength={200}
                 />
@@ -442,7 +352,7 @@ function Create() {
               <label className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed text-muted-foreground hover:border-brand hover:text-brand">
                 <span className="flex flex-col items-center gap-1 text-xs font-semibold">
                   <ImagePlus className="h-6 w-6" />
-                  Add photos
+                  {t("create.addPhotos")}
                 </span>
                 <input
                   type="file"
@@ -458,76 +368,14 @@ function Create() {
             )}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            JPEG, PNG or WebP · up to {MAX_IMAGE_MB} MB each · max {MAX_IMAGES}
+            {t("create.photosHint")}
           </p>
         </fieldset>
 
         <fieldset className="rounded-2xl border p-4">
-          <legend className="px-2 text-sm font-semibold">Audio</legend>
-          {audio ? (
-            <div className="space-y-3">
-              <AudioPlayer
-                src={audio.preview}
-                title={audioTitle || audio.name}
-              />
-              <Input
-                value={audioTitle}
-                onChange={(e) => setAudioTitle(e.target.value)}
-                placeholder="Audio title"
-                maxLength={150}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  if (audio.existing)
-                    setRemoved((r) => [...r, audio.existing!]);
-                  setAudio(null);
-                }}
-              >
-                <X /> Remove audio
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-3">
-              <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:border-brand hover:text-brand">
-                <Music className="h-4 w-4" /> Upload audio
-                <input
-                  type="file"
-                  accept=".mp3,.wav,.m4a,.ogg,audio/*"
-                  className="sr-only"
-                  onChange={(e) => {
-                    pickAudio(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <Button
-                type="button"
-                variant={recording ? "destructive" : "outline"}
-                className="rounded-full"
-                onClick={toggleRecord}
-              >
-                {recording ? (
-                  <>
-                    <Square /> Stop recording
-                  </>
-                ) : (
-                  <>
-                    <Mic /> Record
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-          <p className="mt-2 text-xs text-muted-foreground">
-            MP3, WAV, M4A or OGG · up to {MAX_AUDIO_MB} MB
-          </p>
-        </fieldset>
-
-        <fieldset className="rounded-2xl border p-4">
-          <legend className="px-2 text-sm font-semibold">YouTube video</legend>
+          <legend className="px-2 text-sm font-semibold">
+            {t("create.youtubeLegend")}
+          </legend>
           <div className="relative">
             <Youtube className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -540,7 +388,7 @@ function Create() {
           </div>
           {ytInvalid && (
             <p className="mt-2 text-xs text-destructive">
-              That doesn't look like a YouTube video link.
+              {t("create.youtubeInvalid")}
             </p>
           )}
           {ytId && (
@@ -550,6 +398,18 @@ function Create() {
           )}
         </fieldset>
 
+        {edit && wasPublished && (
+          <label className="flex items-center gap-2.5 rounded-2xl border bg-card px-4 py-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={notifyOnUpdate}
+              onChange={(e) => setNotifyOnUpdate(e.target.checked)}
+              className="h-4 w-4 accent-brand"
+            />
+            {t("create.notifyUpdate")}
+          </label>
+        )}
+
         <div className="sticky bottom-20 flex gap-3 rounded-2xl border bg-background/95 p-3 shadow-card backdrop-blur md:bottom-4">
           <Button
             type="button"
@@ -558,8 +418,8 @@ function Create() {
             disabled={!!busy}
             onClick={() => save("draft")}
           >
-            {busy === "draft" ? <Loader2 className="animate-spin" /> : null}Save
-            draft
+            {busy === "draft" ? <Loader2 className="animate-spin" /> : null}
+            {t("create.saveDraft")}
           </Button>
           <Button
             type="button"
@@ -569,7 +429,7 @@ function Create() {
             onClick={() => save("published")}
           >
             {busy === "published" ? <Loader2 className="animate-spin" /> : null}
-            Publish
+            {t("create.publish")}
           </Button>
         </div>
       </div>

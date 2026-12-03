@@ -88,7 +88,7 @@ function AuthPage() {
         await register({
           data: { fullName: creds.fullName, phone: creds.phone, password },
         });
-        toast.success("Welcome to JAG!");
+        toast.success(t("auth.welcomeToast"));
       } else {
         await signIn({ data: phoneCredentials(phone, password) });
       }

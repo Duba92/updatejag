@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  KeyRound,
   Link2,
   MessageSquare,
   Send,
@@ -21,6 +22,7 @@ import {
   claimInitialAdmin,
   getAdminDashboard,
   getMyAdminAccess,
+  resetMemberPassword,
   runOutboxNow,
   runRemindersNow,
   saveSemesterConfig,
@@ -28,6 +30,7 @@ import {
   syncTelegramWebhook,
   verifyPayment,
 } from "@/lib/admin.functions";
+import { translateAcademicYear, useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,11 +83,13 @@ function StatusBadge({ status }: { status: string }) {
 
 function AdminDashboardPage() {
   const qc = useQueryClient();
+  const { t, lang } = useLang();
   const loadAccess = useServerFn(getMyAdminAccess);
   const claimAdmin = useServerFn(claimInitialAdmin);
   const loadDashboard = useServerFn(getAdminDashboard);
   const saveSemester = useServerFn(saveSemesterConfig);
   const submitVerification = useServerFn(verifyPayment);
+  const submitMemberPasswordReset = useServerFn(resetMemberPassword);
   const triggerReminders = useServerFn(runRemindersNow);
   const triggerOutbox = useServerFn(runOutboxNow);
   const triggerSyncWebhook = useServerFn(syncTelegramWebhook);
@@ -113,6 +118,11 @@ function AdminDashboardPage() {
     Record<string, string>
   >({});
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [tempPwByUserId, setTempPwByUserId] = useState<Record<string, string>>(
+    {},
+  );
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [runningAction, setRunningAction] = useState<
     "reminders" | "outbox" | "webhook" | "test" | null
   >(null);
@@ -347,15 +357,25 @@ function AdminDashboardPage() {
     (r) => r.status === "FAILED" || r.status === "BLOCKED",
   ).length;
 
+  const filteredMembers = d.members.filter((m) => {
+    const q = memberSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      m.fullName.toLowerCase().includes(q) ||
+      (m.department ?? "").toLowerCase().includes(q) ||
+      (m.telegramUsername ?? "").toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-brand">
-            JAG Administration
+            {t("admin.eyebrow")}
           </p>
           <h1 className="mt-1 text-3xl font-extrabold tracking-tight">
-            Association & Telegram Control
+            {t("admin.title")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Active date ({d.today}):{" "}
@@ -383,7 +403,7 @@ function AdminDashboardPage() {
             )}
           >
             <CreditCard className="h-4 w-4" />
-            Association Management
+            {t("admin.tabAssociation")}
           </button>
           <button
             type="button"
@@ -396,7 +416,7 @@ function AdminDashboardPage() {
             )}
           >
             <BellRing className="h-4 w-4" />
-            Telegram Notifications
+            {t("admin.tabTelegram")}
           </button>
         </div>
       </div>
@@ -405,21 +425,21 @@ function AdminDashboardPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>Pending Verifications</span>
+            <span>{t("admin.kpiPending")}</span>
             <Clock className="h-4 w-4 text-amber-600" />
           </div>
           <p className="mt-2 text-2xl font-extrabold">{pendingCount}</p>
         </div>
         <div className="rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>Confirmed Payments</span>
+            <span>{t("admin.kpiPaid")}</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <p className="mt-2 text-2xl font-extrabold">{paidCount}</p>
         </div>
         <div className="rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>Unpaid (Active Sem.)</span>
+            <span>{t("admin.kpiUnpaid")}</span>
             <CalendarRange className="h-4 w-4 text-brand" />
           </div>
           <p className="mt-2 text-2xl font-extrabold">
@@ -428,7 +448,7 @@ function AdminDashboardPage() {
         </div>
         <div className="rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>Active Bot Subscribers</span>
+            <span>{t("admin.kpiSubscribers")}</span>
             <Users className="h-4 w-4 text-brand" />
           </div>
           <p className="mt-2 text-2xl font-extrabold">
@@ -567,6 +587,9 @@ function AdminDashboardPage() {
                     }
                     placeholder="Transfer the contribution and include your full name in the reference."
                   />
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    {t("admin.paymentSharedNote")}
+                  </p>
                 </div>
                 <label className="flex items-center gap-2.5 text-sm font-medium">
                   <input
@@ -813,6 +836,141 @@ function AdminDashboardPage() {
                   ))}
                 </div>
               )}
+            </section>
+
+            <section className="rounded-2xl border bg-card p-6">
+              <div className="flex items-start gap-3">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <KeyRound className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold">
+                    {t("admin.pwResetTitle")}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t("admin.pwResetDesc")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <Input
+                  value={memberSearch}
+                  onChange={(e) => setMemberSearch(e.target.value)}
+                  placeholder={t("admin.pwResetSearch")}
+                  className="h-9 text-sm"
+                />
+              </div>
+
+              <div className="mt-3 max-h-96 space-y-2.5 overflow-y-auto pr-1">
+                {filteredMembers.map((member) => (
+                  <div
+                    key={member.id}
+                    className="rounded-xl border bg-background p-3.5 text-sm"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold">{member.fullName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {[
+                            member.department,
+                            member.academicYear
+                              ? translateAcademicYear(member.academicYear, lang)
+                              : null,
+                            member.telegramUsername
+                              ? `@${member.telegramUsername}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "JAG member"}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {member.mustChangePassword && (
+                          <span className="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            {t("admin.pwResetPendingBadge")}
+                          </span>
+                        )}
+                        <span
+                          className={cn(
+                            "rounded-md border px-2 py-0.5 text-[11px] font-bold",
+                            member.telegramLinked && member.telegramActive
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {member.telegramLinked
+                            ? t("admin.pwResetLinked")
+                            : t("admin.pwResetNotLinked")}
+                        </span>
+                      </div>
+                    </div>
+
+                    {member.telegramLinked && member.telegramActive && (
+                      <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Input
+                          type="password"
+                          minLength={8}
+                          maxLength={128}
+                          value={tempPwByUserId[member.id] ?? ""}
+                          onChange={(e) =>
+                            setTempPwByUserId({
+                              ...tempPwByUserId,
+                              [member.id]: e.target.value,
+                            })
+                          }
+                          placeholder={t("admin.pwResetTempLabel")}
+                          className="h-8 text-xs"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={resettingUserId === member.id}
+                          onClick={async () => {
+                            const customPw =
+                              tempPwByUserId[member.id]?.trim() || "";
+                            if (customPw && customPw.length < 8) {
+                              toast.error(t("pw.tooShort"));
+                              return;
+                            }
+                            setResettingUserId(member.id);
+                            try {
+                              await submitMemberPasswordReset({
+                                data: {
+                                  targetUserId: member.id,
+                                  temporaryPassword: customPw || undefined,
+                                },
+                              });
+                              setTempPwByUserId((prev) => ({
+                                ...prev,
+                                [member.id]: "",
+                              }));
+                              toast.success(t("admin.pwResetSent"));
+                              await qc.invalidateQueries({
+                                queryKey: ["admin-dashboard"],
+                              });
+                            } catch (err) {
+                              toast.error(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Could not reset member password.",
+                              );
+                            } finally {
+                              setResettingUserId(null);
+                            }
+                          }}
+                        >
+                          <KeyRound className="h-3.5 w-3.5" />
+                          {resettingUserId === member.id
+                            ? t("admin.pwResetSending")
+                            : t("admin.pwResetSendBtn")}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </section>
           </div>
         </div>

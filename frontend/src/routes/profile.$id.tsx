@@ -6,6 +6,7 @@ import { GraduationCap } from "lucide-react";
 import { getMyFollowStatus, toggleFollow } from "@/lib/app.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { translateAcademicYear, useLang } from "@/lib/i18n";
 import { resolveMediaUrl } from "@/lib/media";
 import { bookmarksQuery, myDraftsQuery, postsQuery } from "@/lib/posts";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/profile/$id")({
 function Profile() {
   const { id } = Route.useParams();
   const { user } = useAuth();
+  const { t, lang } = useLang();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const isMe = user?.id === id;
@@ -100,7 +102,7 @@ function Profile() {
   if (!profile)
     return (
       <p className="py-24 text-center text-muted-foreground">
-        This student doesn't exist.
+        {t("profile.notFound")}
       </p>
     );
 
@@ -115,10 +117,15 @@ function Profile() {
             ? drafts
             : posts;
   const tabs = [
-    "posts",
-    "photos",
-    "audio",
-    ...(isMe ? ["saved", "drafts"] : []),
+    { id: "posts", label: t("profile.tab.posts") },
+    { id: "photos", label: t("profile.tab.photos") },
+    { id: "audio", label: t("profile.tab.audio") },
+    ...(isMe
+      ? [
+          { id: "saved", label: t("profile.tab.saved") },
+          { id: "drafts", label: t("profile.tab.drafts") },
+        ]
+      : []),
   ] as const;
 
   return (
@@ -133,10 +140,18 @@ function Profile() {
           <h1 className="text-3xl font-extrabold">
             {profile.full_name || "JAG student"}
           </h1>
-          {(profile.university || profile.department) && (
+          {(profile.university ||
+            profile.department ||
+            profile.academic_year) && (
             <p className="mt-1 flex items-center gap-2 text-muted-foreground">
               <GraduationCap className="h-4 w-4" />
-              {[profile.department, profile.university, profile.academic_year]
+              {[
+                profile.department,
+                profile.university,
+                profile.academic_year
+                  ? translateAcademicYear(profile.academic_year, lang)
+                  : null,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
@@ -156,42 +171,42 @@ function Profile() {
           )}
           <div className="mt-4 flex gap-6 text-sm">
             <span>
-              <b>{posts.length}</b> posts
+              <b>{posts.length}</b> {t("profile.posts")}
             </span>
             <span>
-              <b>{counts?.followers ?? 0}</b> followers
+              <b>{counts?.followers ?? 0}</b> {t("profile.followers")}
             </span>
             <span>
-              <b>{counts?.following ?? 0}</b> following
+              <b>{counts?.following ?? 0}</b> {t("profile.following")}
             </span>
           </div>
         </div>
         {isMe ? (
           <Button variant="outline" asChild>
-            <Link to="/settings">Edit profile</Link>
+            <Link to="/settings">{t("profile.edit")}</Link>
           </Button>
         ) : (
           <Button
             variant={counts?.iFollow ? "outline" : "brand"}
             onClick={() => follow.mutate()}
           >
-            {counts?.iFollow ? "Following" : "Follow"}
+            {counts?.iFollow ? t("profile.followingBtn") : t("profile.follow")}
           </Button>
         )}
       </div>
       <div className="mt-8 flex gap-2 overflow-x-auto">
-        {tabs.map((t) => (
+        {tabs.map((tabItem) => (
           <button
-            key={t}
-            onClick={() => setTab(t as typeof tab)}
+            key={tabItem.id}
+            onClick={() => setTab(tabItem.id as typeof tab)}
             className={cn(
-              "shrink-0 rounded-full px-4 py-2 text-sm font-semibold capitalize",
-              tab === t
+              "shrink-0 rounded-full px-4 py-2 text-sm font-semibold",
+              tab === tabItem.id
                 ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-muted-foreground",
             )}
           >
-            {t}
+            {tabItem.label}
           </button>
         ))}
       </div>
@@ -202,7 +217,7 @@ function Profile() {
       </div>
       {!list.length && (
         <p className="mt-6 rounded-3xl border border-dashed p-12 text-center text-muted-foreground">
-          Nothing here yet.
+          {t("profile.empty")}
         </p>
       )}
     </div>

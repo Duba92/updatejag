@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 import type { Media } from "@/lib/posts";
 import { cn } from "@/lib/utils";
 
 export function Gallery({ images }: { images: Media[] }) {
+  const { t } = useLang();
   const [open, setOpen] = useState<number | null>(null);
   useEffect(() => {
     if (open === null) return;
@@ -60,7 +62,7 @@ export function Gallery({ images }: { images: Media[] }) {
         >
           <button
             className="absolute right-4 top-4 text-background"
-            aria-label="Close"
+            aria-label={t("gallery.close")}
           >
             <X className="h-7 w-7" />
           </button>
@@ -68,7 +70,7 @@ export function Gallery({ images }: { images: Media[] }) {
             <>
               <button
                 className="absolute left-3 text-background"
-                aria-label="Previous"
+                aria-label={t("gallery.prev")}
                 onClick={(e) => {
                   e.stopPropagation();
                   setOpen((open - 1 + images.length) % images.length);
@@ -78,7 +80,7 @@ export function Gallery({ images }: { images: Media[] }) {
               </button>
               <button
                 className="absolute right-3 text-background"
-                aria-label="Next"
+                aria-label={t("gallery.next")}
                 onClick={(e) => {
                   e.stopPropagation();
                   setOpen((open + 1) % images.length);
