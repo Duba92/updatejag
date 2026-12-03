@@ -25,10 +25,19 @@ export type TelegramSendResult = {
   messageId: string | null;
 };
 
+export type TelegramWebhookInfo = {
+  url: string;
+  pendingUpdateCount: number;
+  lastErrorMessage: string | null;
+  lastErrorDate: number | null;
+};
+
 export type TelegramTransport = {
   sendMessage: (params: TelegramSendMessageParams) => Promise<TelegramSendResult>;
   answerCallbackQuery: (params: TelegramAnswerCallbackParams) => Promise<void>;
   getMe: () => Promise<{ username: string | null }>;
+  getWebhookInfo?: () => Promise<TelegramWebhookInfo>;
+  setWebhook?: (params: { url: string; secretToken: string }) => Promise<void>;
 };
 
 export class TelegramDeliveryError extends Error {
@@ -203,4 +212,45 @@ export async function getTelegramBotUsername(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+export async function getTelegramWebhookInfo(): Promise<TelegramWebhookInfo | null> {
+  if (customTransport?.getWebhookInfo) {
+    return customTransport.getWebhookInfo();
+  }
+  const token = getTelegramBotToken();
+  if (!token) return null;
+
+  try {
+    const info = await callTelegramApi<{
+      url?: string;
+      pending_update_count?: number;
+      last_error_message?: string;
+      last_error_date?: number;
+    }>("getWebhookInfo");
+    return {
+      url: info?.url ?? "",
+      pendingUpdateCount: info?.pending_update_count ?? 0,
+      lastErrorMessage: info?.last_error_message ?? null,
+      lastErrorDate: info?.last_error_date ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function registerTelegramWebhook(params: {
+  url: string;
+  secretToken: string;
+}): Promise<void> {
+  if (customTransport?.setWebhook) {
+    await customTransport.setWebhook(params);
+    return;
+  }
+
+  await callTelegramApi("setWebhook", {
+    url: params.url,
+    secret_token: params.secretToken,
+    allowed_updates: ["message", "callback_query", "my_chat_member"],
+  });
 }

@@ -96,6 +96,22 @@ export const runOutboxNow = createServerFn({ method: "POST" }).handler(
   },
 );
 
+export const syncTelegramWebhook = createServerFn({ method: "POST" }).handler(
+  async () => {
+    const { syncAdminTelegramWebhook } =
+      await import("@backend/telegram/admin.server");
+    return syncAdminTelegramWebhook();
+  },
+);
+
+export const sendTestTelegramMessage = createServerFn({
+  method: "POST",
+}).handler(async () => {
+  const { sendAdminTestTelegramMessage } =
+    await import("@backend/telegram/admin.server");
+  return sendAdminTestTelegramMessage();
+});
+
 export const getMyTelegramStatus = createServerFn({ method: "GET" }).handler(
   async () => {
     const { getMyTelegramOverview } =

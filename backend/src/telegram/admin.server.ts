@@ -1,8 +1,17 @@
 import { createHash, randomBytes } from "node:crypto";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { getAppSessionUser, requireAppSessionUser } from "@backend/app-auth.server";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import { constantTimeSecretEquals } from "@backend/telegram/secret-verify.server";
-import { getTelegramBotUsername, sendTelegramMessage } from "@backend/telegram/telegram-api.server";
+import {
+  getAppBaseUrl,
+  getTelegramAdminChatId,
+  getTelegramBotToken,
+  getTelegramBotUsername,
+  getTelegramWebhookInfo,
+  registerTelegramWebhook,
+  sendTelegramMessage,
+} from "@backend/telegram/telegram-api.server";
 import { hashTelegramToken } from "@backend/telegram/telegram-bot.server";
 import { processPendingOutboxJobs } from "@backend/telegram/telegram-outbox.server";
 import {
@@ -12,6 +21,18 @@ import {
 } from "@backend/telegram/telegram-scheduler.server";
 
 const INITIAL_ADMIN_LOCK_KEY = "initial_admin";
+
+function isMissingRelationError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "42P01" ||
+    code === "PGRST205" ||
+    msg.includes("does not exist") ||
+    msg.includes("schema cache")
+  );
+}
 
 async function isInitialAdminBootstrapLocked(): Promise<boolean> {
   const [adminCountRes, lockRes] = await Promise.all([
@@ -27,7 +48,12 @@ async function isInitialAdminBootstrapLocked(): Promise<boolean> {
   ]);
 
   if (adminCountRes.error) throw new Error(adminCountRes.error.message);
-  if (lockRes.error) throw new Error(lockRes.error.message);
+  if (lockRes.error) {
+    if (isMissingRelationError(lockRes.error)) {
+      return (adminCountRes.count ?? 0) > 0;
+    }
+    throw new Error(lockRes.error.message);
+  }
 
   return Boolean(lockRes.data) || (adminCountRes.count ?? 0) > 0;
 }
@@ -402,13 +428,22 @@ export async function getAdminDashboardData() {
       })
     : [];
 
-  const botUsername = await getTelegramBotUsername();
+  const [botUsername, webhookInfo] = await Promise.all([
+    getTelegramBotUsername(),
+    getTelegramWebhookInfo(),
+  ]);
+  const expectedBaseUrl = resolvePublicAppBaseUrl();
+  const expectedWebhookUrl = expectedBaseUrl ? `${expectedBaseUrl}/api/telegram/webhook` : null;
 
   return {
     today,
     botUsername,
-    botConfigured: Boolean(process.env["TELEGRAM_BOT_TOKEN"]?.trim()),
-    adminChatConfigured: Boolean(process.env["TELEGRAM_ADMIN_CHAT_ID"]?.trim()),
+    botConfigured: Boolean(getTelegramBotToken()),
+    adminChatConfigured: Boolean(getTelegramAdminChatId()),
+    webhookSecretConfigured: Boolean(process.env["TELEGRAM_WEBHOOK_SECRET"]?.trim()),
+    cronSecretConfigured: Boolean(process.env["TELEGRAM_CRON_SECRET"]?.trim()),
+    expectedWebhookUrl,
+    webhookInfo,
     semesters: semestersRes.data ?? [],
     activeSemester,
     subscribers: enrichedSubscribers,
@@ -434,6 +469,61 @@ export async function getAdminDashboardData() {
     })),
     postDeliveries: postDeliveriesRes.data ?? [],
   };
+}
+
+function resolvePublicAppBaseUrl(): string | null {
+  const envUrl = process.env["APP_BASE_URL"]?.trim();
+  if (envUrl && envUrl.startsWith("https://")) {
+    return envUrl.replace(/\/+$/, "");
+  }
+  try {
+    const origin = getRequestHeader("origin")?.trim();
+    if (origin && origin.startsWith("https://")) {
+      return origin.replace(/\/+$/, "");
+    }
+    const host = (getRequestHeader("x-forwarded-host") ?? getRequestHeader("host"))?.trim();
+    const proto = (getRequestHeader("x-forwarded-proto") ?? "https").split(",")[0]?.trim();
+    if (host && proto === "https") {
+      return `https://${host.replace(/\/+$/, "")}`;
+    }
+  } catch {
+    // No active HTTP request context (e.g. unit tests)
+  }
+  const fallback = getAppBaseUrl();
+  return fallback.startsWith("https://") ? fallback : null;
+}
+
+export async function syncAdminTelegramWebhook() {
+  await requireAppAdminUser();
+  if (!getTelegramBotToken()) {
+    throw new Error("TELEGRAM_BOT_TOKEN is not configured on the server.");
+  }
+  const secretToken = process.env["TELEGRAM_WEBHOOK_SECRET"]?.trim();
+  if (!secretToken) {
+    throw new Error("TELEGRAM_WEBHOOK_SECRET is not configured on the server.");
+  }
+  const baseUrl = resolvePublicAppBaseUrl();
+  if (!baseUrl) {
+    throw new Error(
+      "Could not determine an HTTPS site URL. Set APP_BASE_URL to your https:// Vercel URL.",
+    );
+  }
+  const webhookUrl = `${baseUrl}/api/telegram/webhook`;
+  await registerTelegramWebhook({ url: webhookUrl, secretToken });
+  return { ok: true, webhookUrl };
+}
+
+export async function sendAdminTestTelegramMessage() {
+  await requireAppAdminUser();
+  const adminChatId = getTelegramAdminChatId();
+  if (!adminChatId) {
+    throw new Error("TELEGRAM_ADMIN_CHAT_ID is not configured on the server.");
+  }
+  await sendTelegramMessage({
+    chatId: adminChatId,
+    text: "✅ JAG Bot connection test succeeded! Admin notifications are working.",
+  });
+  return { ok: true };
 }
 
 export async function triggerAdminRemindersNow(bypassFrequencyCheck = false) {
@@ -503,6 +593,21 @@ export async function getMyTelegramOverview() {
 
 export async function createMyTelegramLinkToken() {
   const user = await requireAppSessionUser();
+
+  // Ensure a profiles row exists for this user before referencing profiles(id)
+  const { data: existingProfile } = await supabaseAdmin
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!existingProfile) {
+    await supabaseAdmin.from("profiles").insert({
+      id: user.id,
+      full_name: user.full_name || "JAG Member",
+    });
+  }
+
   const rawToken = `jag_${randomBytes(12).toString("hex")}`;
   const tokenHash = hashTelegramToken(rawToken);
   const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
@@ -513,7 +618,18 @@ export async function createMyTelegramLinkToken() {
     expires_at: expiresAt,
   });
 
-  if (error) throw new Error("Could not generate a Telegram link code.");
+  if (error) {
+    console.error("createMyTelegramLinkToken insert failed", {
+      code: (error as { code?: string }).code,
+      message: error.message,
+    });
+    if (isMissingRelationError(error)) {
+      throw new Error(
+        "Telegram database tables are missing. Run migrations 0006 and 0007 in your Supabase SQL Editor.",
+      );
+    }
+    throw new Error("Could not generate a Telegram link code.");
+  }
 
   const botUsername = await getTelegramBotUsername();
   return {

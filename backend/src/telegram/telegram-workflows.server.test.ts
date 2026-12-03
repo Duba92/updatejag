@@ -26,6 +26,8 @@ import {
   createMyTelegramLinkToken,
   getAdminAccessStatus,
   getAdminDashboardData,
+  sendAdminTestTelegramMessage,
+  syncAdminTelegramWebhook,
   upsertSemesterConfig,
   verifyPaymentDeclaration,
 } from "@backend/telegram/admin.server";
@@ -48,6 +50,7 @@ const MEMBER_USER = { id: "00000000-0000-4000-8000-000000000102", phone: "+25191
 describe("JAG Telegram Association Fee & Website Updates Integration", () => {
   let sentMessages: TelegramSendMessageParams[] = [];
   let callbackAnswers: TelegramAnswerCallbackParams[] = [];
+  let registeredWebhooks: Array<{ url: string; secretToken: string }> = [];
   let messageSeq = 1;
   let nextSendFailure: ((params: TelegramSendMessageParams) => Error | null) | null = null;
 
@@ -55,6 +58,7 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
     resetMockDbForTests();
     sentMessages = [];
     callbackAnswers = [];
+    registeredWebhooks = [];
     messageSeq = 1;
     nextSendFailure = null;
 
@@ -80,6 +84,15 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
         callbackAnswers.push(params);
       },
       getMe: async () => ({ username: "jag_assoc_bot" }),
+      getWebhookInfo: async () => ({
+        url: registeredWebhooks.at(-1)?.url ?? "",
+        pendingUpdateCount: 0,
+        lastErrorMessage: null,
+        lastErrorDate: null,
+      }),
+      setWebhook: async (params) => {
+        registeredWebhooks.push(params);
+      },
     });
 
     mockGetSessionUser.mockResolvedValue(ADMIN_USER);
@@ -261,6 +274,33 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
       }),
     ).rejects.toThrow(/Administrator privileges/);
     await expect(getAdminDashboardData()).rejects.toThrow(/Administrator privileges/);
+    await expect(syncAdminTelegramWebhook()).rejects.toThrow(/Administrator privileges/);
+    await expect(sendAdminTestTelegramMessage()).rejects.toThrow(/Administrator privileges/);
+
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+    const synced = await syncAdminTelegramWebhook();
+    expect(synced).toEqual({
+      ok: true,
+      webhookUrl: "https://jag.example.org/api/telegram/webhook",
+    });
+    expect(registeredWebhooks).toEqual([
+      {
+        url: "https://jag.example.org/api/telegram/webhook",
+        secretToken: "webhook-secret-xyz",
+      },
+    ]);
+
+    const dashboard = await getAdminDashboardData();
+    expect(dashboard.expectedWebhookUrl).toBe("https://jag.example.org/api/telegram/webhook");
+    expect(dashboard.webhookInfo?.url).toBe("https://jag.example.org/api/telegram/webhook");
+    expect(dashboard.webhookSecretConfigured).toBe(true);
+    expect(dashboard.cronSecretConfigured).toBe(true);
+
+    sentMessages = [];
+    const testResult = await sendAdminTestTelegramMessage();
+    expect(testResult).toEqual({ ok: true });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.chatId).toBe("999000111");
   });
 
   it("runs complete semester reminder -> I Paid -> duplicate guard -> admin confirm/reject lifecycle", async () => {

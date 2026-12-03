@@ -4,11 +4,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
   BellRing,
   CalendarRange,
   CheckCircle2,
   Clock,
   CreditCard,
+  Link2,
+  MessageSquare,
   Send,
   ShieldCheck,
   Users,
@@ -21,6 +24,8 @@ import {
   runOutboxNow,
   runRemindersNow,
   saveSemesterConfig,
+  sendTestTelegramMessage,
+  syncTelegramWebhook,
   verifyPayment,
 } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
@@ -82,6 +87,8 @@ function AdminDashboardPage() {
   const submitVerification = useServerFn(verifyPayment);
   const triggerReminders = useServerFn(runRemindersNow);
   const triggerOutbox = useServerFn(runOutboxNow);
+  const triggerSyncWebhook = useServerFn(syncTelegramWebhook);
+  const triggerTestMessage = useServerFn(sendTestTelegramMessage);
 
   const [tab, setTab] = useState<AdminTab>("association");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -107,7 +114,7 @@ function AdminDashboardPage() {
   >({});
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [runningAction, setRunningAction] = useState<
-    "reminders" | "outbox" | null
+    "reminders" | "outbox" | "webhook" | "test" | null
   >(null);
 
   const accessQuery = useQuery({
@@ -811,15 +818,158 @@ function AdminDashboardPage() {
         </div>
       ) : (
         <div className="mt-8 space-y-6">
+          <section className="rounded-2xl border bg-card p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold">
+                  Bot Connection & Webhook Setup
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Connect Telegram directly to this website so the bot replies
+                  to{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 text-xs">
+                    /start
+                  </code>
+                  ,{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 text-xs">
+                    /link
+                  </code>
+                  , and <span className="font-semibold">I Paid</span> button
+                  clicks.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant="brand"
+                  disabled={runningAction !== null}
+                  onClick={async () => {
+                    setRunningAction("webhook");
+                    try {
+                      const res = await triggerSyncWebhook();
+                      toast.success(
+                        `Telegram webhook connected to ${res.webhookUrl}`,
+                      );
+                      await qc.invalidateQueries({
+                        queryKey: ["admin-dashboard"],
+                      });
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not connect Telegram webhook.",
+                      );
+                    } finally {
+                      setRunningAction(null);
+                    }
+                  }}
+                >
+                  <Link2 className="h-4 w-4" />
+                  {runningAction === "webhook"
+                    ? "Connecting…"
+                    : "Connect Webhook Now"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={runningAction !== null}
+                  onClick={async () => {
+                    setRunningAction("test");
+                    try {
+                      await triggerTestMessage();
+                      toast.success(
+                        "Test message sent to your Telegram admin chat.",
+                      );
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error
+                          ? err.message
+                          : "Could not send test message.",
+                      );
+                    } finally {
+                      setRunningAction(null);
+                    }
+                  }}
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  {runningAction === "test"
+                    ? "Sending…"
+                    : "Send Test Admin Message"}
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { label: "Bot Token", ok: d.botConfigured },
+                { label: "Webhook Secret", ok: d.webhookSecretConfigured },
+                { label: "Cron Secret", ok: d.cronSecretConfigured },
+                { label: "Admin Chat ID", ok: d.adminChatConfigured },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className={cn(
+                    "flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold",
+                    item.ok
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-destructive/30 bg-destructive/10 text-destructive",
+                  )}
+                >
+                  <span>{item.label}</span>
+                  <span>{item.ok ? "Configured" : "Missing"}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 space-y-1.5 rounded-xl border bg-background p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-muted-foreground">
+                  Registered Telegram Webhook:
+                </span>
+                <span className="font-mono text-foreground">
+                  {d.webhookInfo?.url
+                    ? d.webhookInfo.url
+                    : "Not registered yet (click Connect Webhook Now)"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-muted-foreground">
+                  Expected Site Webhook:
+                </span>
+                <span className="font-mono text-foreground">
+                  {d.expectedWebhookUrl ??
+                    "Set APP_BASE_URL to your https:// site URL"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-muted-foreground">
+                  Pending Webhook Updates:
+                </span>
+                <span className="font-semibold text-foreground">
+                  {d.webhookInfo?.pendingUpdateCount ?? 0}
+                </span>
+              </div>
+            </div>
+
+            {d.webhookInfo?.lastErrorMessage && (
+              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <p className="font-bold">Last Telegram Delivery Error</p>
+                  <p className="mt-0.5">{d.webhookInfo.lastErrorMessage}</p>
+                </div>
+              </div>
+            )}
+          </section>
+
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6">
             <div>
               <h2 className="text-lg font-bold">
                 Telegram Automation & Outbox
               </h2>
               <p className="text-sm text-muted-foreground">
-                Bot token: {d.botConfigured ? "Configured" : "Not set"} · Admin
-                chat: {d.adminChatConfigured ? "Configured" : "Not set"}
-                {d.botUsername ? ` · @${d.botUsername}` : ""}
+                Bot: {d.botUsername ? `@${d.botUsername}` : "Not verified"} ·
+                Manually trigger update delivery or due fee reminders.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
