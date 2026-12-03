@@ -125,7 +125,7 @@ const dict = {
   },
   "hero.explore": { om: "Muuxannoo Qoradhu", en: "Explore Experiences" },
   "hero.share": { om: "Muuxannoo Kee Qoodi", en: "Share Your Experience" },
-  "hero.donate": { om: "Gumaachi / Donate", en: "Donate" },
+  "hero.donate": { om: "Gumaachi ", en: "Donate" },
   "hero.join": { om: "JAG Makami", en: "Join JAG" },
   "stats.posts": { om: "Muuxannoo qoodaman", en: "Shared experiences" },
   "stats.students": { om: "Barattoonni makaman", en: "Students joined" },
