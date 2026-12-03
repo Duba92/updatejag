@@ -131,8 +131,8 @@ const dict = {
   "stats.students": { om: "Barattoonni makaman", en: "Students joined" },
 
   "donate.title": {
-    om: "Waldaanna JAG Deeggari (Gumaacha)",
-    en: "Support JAG Association (Donate)",
+    om: "Waldaanna JAG Deeggari ",
+    en: "Support JAG Association ",
   },
   "donate.subtitle": {
     om: "Karaalee kaffaltii bulchaan qopheesse fayyadamuun gumaacha kee raawwadhu.",
