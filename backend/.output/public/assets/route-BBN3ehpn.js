@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-dev-runtime-DSmYIEG5.js";import{L as t}from"./index-BnxxejQg.js";var n=e(),r=`/app/applet/frontend/src/routes/_authenticated/route.tsx?tsr-split=component`,i=()=>(0,n.jsxDEV)(t,{},void 0,!1,{fileName:r,lineNumber:2,columnNumber:30},void 0);export{i as component};
