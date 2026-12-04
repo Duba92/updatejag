@@ -416,7 +416,7 @@ export async function verifyPaymentDeclaration(input: {
 }
 
 export async function getAdminDashboardData() {
-  await requireAppAdminUser();
+  const currentAdmin = await requireAppAdminUser();
 
   const [
     semestersRes,
@@ -462,9 +462,10 @@ export async function getAdminDashboardData() {
     supabaseAdmin.from("posts").select("id, title, status"),
   ]);
 
-  const [appUsersRes, lockRes] = await Promise.all([
+  const [appUsersRes, lockRes, rolesRes] = await Promise.all([
     supabaseAdmin.from("app_users").select("id, phone, must_change_password"),
     supabaseAdmin.from("system_bootstrap_locks").select("lock_key"),
+    supabaseAdmin.from("user_roles").select("user_id, role"),
   ]);
 
   const appUserIds: string[] = [];
@@ -602,6 +603,10 @@ export async function getAdminDashboardData() {
     }
   }
 
+  const adminUserIds = new Set(
+    (rolesRes.data ?? []).filter((r) => r.role === "admin").map((r) => r.user_id),
+  );
+
   const allMemberIds = new Set<string>([
     ...appUserIds,
     ...(profilesRes.data ?? []).map((p) => p.id),
@@ -620,6 +625,8 @@ export async function getAdminDashboardData() {
         department: p?.department ?? null,
         academicYear: p?.academic_year ?? null,
         isGraduated,
+        isAdmin: adminUserIds.has(id),
+        isCurrentUser: id === currentAdmin.id,
         paymentStatus: declStatusByUserId.get(id) ?? "UNPAID",
         paymentSemesterName: paymentSourceSemester?.name ?? null,
         telegramLinked: Boolean(sub),
@@ -981,6 +988,142 @@ export async function updateMemberAccountByAdmin(input: {
     passwordChanged: false,
     deliveredViaTelegram: false,
     temporaryPassword: null,
+  };
+}
+
+export async function deleteMemberAccountByAdmin(input: { targetUserId: string }) {
+  const currentAdmin = await requireAppAdminUser();
+
+  if (input.targetUserId === currentAdmin.id) {
+    throw new Error("You cannot delete your own administrator account.");
+  }
+
+  const [{ data: account }, { data: profile }, { data: adminRoles }] = await Promise.all([
+    supabaseAdmin.from("app_users").select("id").eq("id", input.targetUserId).maybeSingle(),
+    supabaseAdmin
+      .from("profiles")
+      .select("id, full_name, avatar_url")
+      .eq("id", input.targetUserId)
+      .maybeSingle(),
+    supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin"),
+  ]);
+
+  if (!account && !profile) {
+    throw new Error("Member account not found.");
+  }
+
+  const adminIds = new Set((adminRoles ?? []).map((r) => r.user_id));
+  if (adminIds.has(input.targetUserId) && adminIds.size <= 1) {
+    throw new Error("Cannot delete the only administrator account.");
+  }
+
+  const now = new Date().toISOString();
+
+  // Best-effort cleanup of stored media owned by the target user
+  try {
+    const { data: mediaRows } = await supabaseAdmin
+      .from("post_media")
+      .select("path")
+      .eq("owner_id", input.targetUserId);
+    const pathsByBucket = new Map<string, string[]>();
+    const addStoredPath = (rawPath: string | null | undefined) => {
+      if (!rawPath) return;
+      const [bucket, ...parts] = rawPath.split("/");
+      if (
+        (bucket === "avatars" || bucket === "post-images" || bucket === "post-audio") &&
+        parts.length >= 2 &&
+        parts[0] === input.targetUserId
+      ) {
+        const list = pathsByBucket.get(bucket) ?? [];
+        list.push(parts.join("/"));
+        pathsByBucket.set(bucket, list);
+      }
+    };
+    for (const row of mediaRows ?? []) {
+      addStoredPath(row.path);
+    }
+    addStoredPath(profile?.avatar_url);
+    for (const [bucket, paths] of pathsByBucket.entries()) {
+      if (paths.length > 0) {
+        await supabaseAdmin.storage
+          .from(bucket as "avatars" | "post-images" | "post-audio")
+          .remove(paths);
+      }
+    }
+  } catch (mediaErr) {
+    console.error("Best-effort media cleanup during user deletion failed", mediaErr);
+  }
+
+  await Promise.all([
+    supabaseAdmin.from("app_sessions").delete().eq("user_id", input.targetUserId),
+    supabaseAdmin
+      .from("telegram_subscribers")
+      .update({ profile_id: null, updated_at: now })
+      .eq("profile_id", input.targetUserId),
+    supabaseAdmin
+      .from("payment_declarations")
+      .update({ profile_id: null })
+      .eq("profile_id", input.targetUserId),
+    supabaseAdmin
+      .from("payment_declarations")
+      .update({ verified_by: null })
+      .eq("verified_by", input.targetUserId),
+    supabaseAdmin
+      .from("payment_verification_logs")
+      .update({ actor_profile_id: null })
+      .eq("actor_profile_id", input.targetUserId),
+    supabaseAdmin
+      .from("semesters")
+      .update({ created_by: null })
+      .eq("created_by", input.targetUserId),
+    supabaseAdmin
+      .from("system_bootstrap_locks")
+      .delete()
+      .eq("lock_key", `${MUST_CHANGE_LOCK_PREFIX}${input.targetUserId}`),
+    supabaseAdmin
+      .from("system_bootstrap_locks")
+      .update({ completed_by: null })
+      .eq("completed_by", input.targetUserId),
+    supabaseAdmin.from("telegram_link_tokens").delete().eq("profile_id", input.targetUserId),
+  ]);
+
+  await Promise.all([
+    supabaseAdmin.from("likes").delete().eq("user_id", input.targetUserId),
+    supabaseAdmin.from("bookmarks").delete().eq("user_id", input.targetUserId),
+    supabaseAdmin.from("follows").delete().eq("follower_id", input.targetUserId),
+    supabaseAdmin.from("follows").delete().eq("following_id", input.targetUserId),
+    supabaseAdmin.from("notifications").delete().eq("user_id", input.targetUserId),
+    supabaseAdmin.from("notifications").delete().eq("actor_id", input.targetUserId),
+    supabaseAdmin.from("comments").delete().eq("author_id", input.targetUserId),
+  ]);
+
+  await supabaseAdmin.from("posts").delete().eq("author_id", input.targetUserId);
+  await supabaseAdmin.from("user_roles").delete().eq("user_id", input.targetUserId);
+
+  if (profile) {
+    const { error: delProfileErr } = await supabaseAdmin
+      .from("profiles")
+      .delete()
+      .eq("id", input.targetUserId);
+    if (delProfileErr) {
+      throw new Error("Could not delete member profile.");
+    }
+  }
+
+  if (account) {
+    const { error: delAccountErr } = await supabaseAdmin
+      .from("app_users")
+      .delete()
+      .eq("id", input.targetUserId);
+    if (delAccountErr) {
+      throw new Error("Could not delete member account.");
+    }
+  }
+
+  return {
+    ok: true,
+    deletedUserId: input.targetUserId,
+    deletedName: profile?.full_name || "JAG Member",
   };
 }
 

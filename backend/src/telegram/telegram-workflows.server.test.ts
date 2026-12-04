@@ -25,6 +25,7 @@ import {
 import {
   claimInitialAdminRole,
   createMyTelegramLinkToken,
+  deleteMemberAccountByAdmin,
   getAdminAccessStatus,
   getAdminDashboardData,
   resetMemberPasswordViaTelegram,
@@ -930,5 +931,66 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
     expect(updatedProfile.full_name).toBe("Chaltu Bekele Revised");
     expect(updatedProfile.department).toBe("Public Health");
     expect(updatedProfile.academic_year).toBe("5th year");
+  });
+
+  it("allows admin to permanently delete another member account while blocking non-admins and self-deletion", async () => {
+    // Link member's Telegram account first to verify unlinking on delete
+    await handleTelegramWebhookUpdate({
+      update_id: 6001,
+      message: {
+        message_id: 1,
+        from: { id: 920001, first_name: "Chaltu", username: "chaltu_del" },
+        chat: { id: 920001, type: "private" },
+        text: "/start",
+      },
+    });
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    const linkCode = await createMyTelegramLinkToken();
+    await handleTelegramWebhookUpdate({
+      update_id: 6002,
+      message: {
+        message_id: 2,
+        from: { id: 920001, first_name: "Chaltu", username: "chaltu_del" },
+        chat: { id: 920001, type: "private" },
+        text: `/link ${linkCode.token}`,
+      },
+    });
+
+    // Non-admin cannot delete accounts
+    await expect(deleteMemberAccountByAdmin({ targetUserId: ADMIN_USER.id })).rejects.toThrow(
+      /Administrator privileges/,
+    );
+
+    // Admin cannot delete own account
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+    await expect(deleteMemberAccountByAdmin({ targetUserId: ADMIN_USER.id })).rejects.toThrow(
+      /cannot delete your own administrator account/,
+    );
+
+    // Admin deletes MEMBER_USER
+    const delRes = await deleteMemberAccountByAdmin({ targetUserId: MEMBER_USER.id });
+    expect(delRes.ok).toBe(true);
+    expect(delRes.deletedUserId).toBe(MEMBER_USER.id);
+
+    const [{ data: deletedAppUser }, { data: deletedProfile }, { data: unlinkedSub }] =
+      await Promise.all([
+        supabaseAdmin.from("app_users").select("id").eq("id", MEMBER_USER.id).maybeSingle(),
+        supabaseAdmin.from("profiles").select("id").eq("id", MEMBER_USER.id).maybeSingle(),
+        supabaseAdmin
+          .from("telegram_subscribers")
+          .select("profile_id")
+          .eq("telegram_user_id", "920001")
+          .single(),
+      ]);
+
+    expect(deletedAppUser).toBeNull();
+    expect(deletedProfile).toBeNull();
+    expect(unlinkedSub.profile_id).toBeNull();
+
+    const dashboard = await getAdminDashboardData();
+    expect(dashboard.members.some((m) => m.id === MEMBER_USER.id)).toBe(false);
+    const adminEntry = dashboard.members.find((m) => m.id === ADMIN_USER.id);
+    expect(adminEntry?.isAdmin).toBe(true);
+    expect(adminEntry?.isCurrentUser).toBe(true);
   });
 });

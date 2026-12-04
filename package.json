@@ -12,5 +12,9 @@
     "lint": "./backend/node_modules/.bin/eslint frontend/src backend/src --config backend/eslint.config.js",
     "test": "npm --prefix backend run test",
     "start": "node backend/.output/server/index.mjs"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9"
   }
 }

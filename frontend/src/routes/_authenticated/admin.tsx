@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   claimInitialAdmin,
+  deleteMemberAccount,
   getAdminDashboard,
   getMyAdminAccess,
   resetMemberPassword,
@@ -102,6 +103,7 @@ function AdminDashboardPage() {
   const submitVerification = useServerFn(verifyPayment);
   const submitMemberPasswordReset = useServerFn(resetMemberPassword);
   const submitMemberUpdate = useServerFn(updateMemberAccount);
+  const submitMemberDelete = useServerFn(deleteMemberAccount);
   const triggerReminders = useServerFn(runRemindersNow);
   const triggerOutbox = useServerFn(runOutboxNow);
   const triggerSyncWebhook = useServerFn(syncTelegramWebhook);
@@ -152,6 +154,11 @@ function AdminDashboardPage() {
     newPassword: "",
   });
   const [savingMemberEdit, setSavingMemberEdit] = useState(false);
+  const [confirmDeleteMemberId, setConfirmDeleteMemberId] = useState<
+    string | null
+  >(null);
+  const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [tempPwByUserId, setTempPwByUserId] = useState<Record<string, string>>(
     {},
   );
@@ -519,70 +526,137 @@ function AdminDashboardPage() {
     );
   });
 
-  const downloadMembersCsv = (rows: typeof d.members, scopeLabel: string) => {
+  const downloadMembersPdf = async (
+    rows: typeof d.members,
+    scopeLabel: string,
+    scopeTitle: string,
+  ) => {
     if (rows.length === 0) {
       toast.error(t("admin.membersEmpty"));
       return;
     }
 
-    const safeCell = (raw: string | null | undefined, guardFormula = true) => {
-      const cleaned = (raw ?? "").replace(/[\r\n]+/g, " ").trim();
-      const guarded =
-        guardFormula && /^[=+\-@]/.test(cleaned) ? `'${cleaned}` : cleaned;
-      return `"${guarded.replace(/"/g, '""')}"`;
-    };
+    setExportingPdf(true);
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
 
-    const headers = [
-      "Full Name",
-      "Phone",
-      "University",
-      "Department",
-      "Academic Year",
-      "Payment Status",
-      "Semester",
-      "Telegram Username",
-      "Telegram Linked",
-      "Graduated Reminder Exempt",
-    ];
+      const doc = new jsPDF({
+        orientation: "landscape",
+        unit: "mm",
+        format: "a4",
+      });
 
-    const lines = [
-      headers.map((h) => safeCell(h, false)).join(","),
-      ...rows.map((m) => {
+      const yearLabel =
+        memberYearFilter === "ALL" ? "All Academic Years" : memberYearFilter;
+      const cleanCell = (raw: string | null | undefined) =>
+        (raw ?? "").replace(/[\r\n]+/g, " ").trim() || "—";
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(15);
+      doc.setTextColor(20, 83, 45);
+      doc.text("Jatani Ali Generation (JAG) Students Association", 14, 15);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(60, 60, 60);
+      doc.text(
+        `${scopeTitle}  |  Academic Year: ${yearLabel}  |  Members: ${rows.length}  |  Generated: ${d.today}`,
+        14,
+        22,
+      );
+
+      const body = rows.map((m, idx) => {
         const effectivePayment =
           m.isGraduated && m.paymentStatus !== "PAID"
-            ? "EXEMPT_GRADUATED"
+            ? "EXEMPT (Graduated)"
             : m.paymentStatus;
+        const telegramLabel = m.telegramUsername
+          ? `@${m.telegramUsername}`
+          : m.telegramLinked
+            ? "Linked"
+            : "Not linked";
         return [
-          safeCell(m.fullName, true),
-          safeCell(m.phone ?? "", false),
-          safeCell(m.university ?? "", true),
-          safeCell(m.department ?? "", true),
-          safeCell(m.academicYear ?? "", true),
-          safeCell(effectivePayment, false),
-          safeCell(m.paymentSemesterName ?? "", true),
-          safeCell(m.telegramUsername ? `@${m.telegramUsername}` : "", false),
-          safeCell(m.telegramLinked ? "Yes" : "No", false),
-          safeCell(m.isGraduated ? "Yes" : "No", false),
-        ].join(",");
-      }),
-    ];
+          String(idx + 1),
+          cleanCell(m.fullName),
+          cleanCell(m.phone),
+          cleanCell(m.university),
+          cleanCell(m.department),
+          cleanCell(m.academicYear),
+          effectivePayment,
+          cleanCell(m.paymentSemesterName),
+          telegramLabel,
+        ];
+      });
 
-    const yearSlug =
-      memberYearFilter === "ALL"
-        ? "all-years"
-        : memberYearFilter.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const filename = `jag-${scopeLabel}-${yearSlug}-${d.today}.csv`;
-    const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+      autoTable(doc, {
+        startY: 27,
+        head: [
+          [
+            "#",
+            "Full Name",
+            "Phone",
+            "University",
+            "Department",
+            "Year",
+            "Payment Status",
+            "Semester",
+            "Telegram",
+          ],
+        ],
+        body,
+        styles: {
+          fontSize: 8.5,
+          cellPadding: 2.2,
+          overflow: "linebreak",
+          valign: "middle",
+        },
+        headStyles: {
+          fillColor: [20, 83, 45],
+          textColor: 255,
+          fontStyle: "bold",
+        },
+        alternateRowStyles: {
+          fillColor: [245, 248, 246],
+        },
+        columnStyles: {
+          0: { cellWidth: 9, halign: "center" },
+          1: { cellWidth: 42 },
+          2: { cellWidth: 32 },
+          3: { cellWidth: 36 },
+          4: { cellWidth: 34 },
+          5: { cellWidth: 26 },
+          6: { cellWidth: 34 },
+          7: { cellWidth: 32 },
+          8: { cellWidth: 24 },
+        },
+        didDrawPage: (hookData) => {
+          const pageCount = doc.getNumberOfPages();
+          doc.setFontSize(8);
+          doc.setTextColor(120, 120, 120);
+          doc.text(
+            `Page ${hookData.pageNumber} of ${pageCount}`,
+            doc.internal.pageSize.getWidth() - 14,
+            doc.internal.pageSize.getHeight() - 8,
+            { align: "right" },
+          );
+        },
+      });
+
+      const yearSlug =
+        memberYearFilter === "ALL"
+          ? "all-years"
+          : memberYearFilter.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      doc.save(`jag-${scopeLabel}-${yearSlug}-${d.today}.pdf`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not generate PDF export.",
+      );
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   return (
@@ -1284,8 +1358,13 @@ function AdminDashboardPage() {
                   type="button"
                   size="sm"
                   variant="brand"
+                  disabled={exportingPdf}
                   onClick={() =>
-                    downloadMembersCsv(filteredMembers, "filtered-members")
+                    void downloadMembersPdf(
+                      filteredMembers,
+                      "filtered-members",
+                      "Filtered Member Directory",
+                    )
                   }
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1296,8 +1375,13 @@ function AdminDashboardPage() {
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={exportingPdf}
                   onClick={() =>
-                    downloadMembersCsv(yearScopedMembers, "all-members")
+                    void downloadMembersPdf(
+                      yearScopedMembers,
+                      "all-members",
+                      "All Registered Members",
+                    )
                   }
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1307,8 +1391,13 @@ function AdminDashboardPage() {
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={exportingPdf}
                   onClick={() =>
-                    downloadMembersCsv(paidYearMembers, "paid-members")
+                    void downloadMembersPdf(
+                      paidYearMembers,
+                      "paid-members",
+                      "Confirmed Paid Members",
+                    )
                   }
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1318,8 +1407,13 @@ function AdminDashboardPage() {
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={exportingPdf}
                   onClick={() =>
-                    downloadMembersCsv(unpaidYearMembers, "unpaid-members")
+                    void downloadMembersPdf(
+                      unpaidYearMembers,
+                      "unpaid-members",
+                      "Unpaid Members (Excluding Graduated)",
+                    )
                   }
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1336,6 +1430,8 @@ function AdminDashboardPage() {
                 ) : (
                   filteredMembers.map((member) => {
                     const isEditing = editingMemberId === member.id;
+                    const isConfirmingDelete =
+                      confirmDeleteMemberId === member.id;
                     return (
                       <div
                         key={member.id}
@@ -1343,7 +1439,19 @@ function AdminDashboardPage() {
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <p className="font-bold">{member.fullName}</p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-bold">{member.fullName}</p>
+                              {member.isAdmin && (
+                                <span className="rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                                  {t("admin.membersAdminBadge")}
+                                </span>
+                              )}
+                              {member.isCurrentUser && (
+                                <span className="rounded-md border bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+                                  {t("admin.membersYouBadge")}
+                                </span>
+                              )}
+                            </div>
                             <p className="text-xs text-muted-foreground">
                               {[
                                 member.phone,
@@ -1395,6 +1503,7 @@ function AdminDashboardPage() {
                               variant="ghost"
                               className="h-7 px-2 text-xs"
                               onClick={() => {
+                                setConfirmDeleteMemberId(null);
                                 if (isEditing) {
                                   setEditingMemberId(null);
                                   return;
@@ -1415,8 +1524,76 @@ function AdminDashboardPage() {
                                 ? t("admin.membersCancelEdit")
                                 : t("admin.membersEditBtn")}
                             </Button>
+                            {!member.isCurrentUser && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                onClick={() => {
+                                  setEditingMemberId(null);
+                                  setConfirmDeleteMemberId(
+                                    isConfirmingDelete ? null : member.id,
+                                  );
+                                }}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                {t("admin.membersDeleteBtn")}
+                              </Button>
+                            )}
                           </div>
                         </div>
+
+                        {isConfirmingDelete && (
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs">
+                            <p className="font-medium text-destructive">
+                              {t("admin.membersDeletePrompt")}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={deletingMemberId === member.id}
+                                onClick={() => setConfirmDeleteMemberId(null)}
+                              >
+                                {t("admin.membersCancelEdit")}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                disabled={deletingMemberId === member.id}
+                                onClick={async () => {
+                                  setDeletingMemberId(member.id);
+                                  try {
+                                    await submitMemberDelete({
+                                      data: { targetUserId: member.id },
+                                    });
+                                    toast.success(t("admin.membersDeleted"));
+                                    setConfirmDeleteMemberId(null);
+                                    await qc.invalidateQueries({
+                                      queryKey: ["admin-dashboard"],
+                                    });
+                                  } catch (err) {
+                                    toast.error(
+                                      err instanceof Error
+                                        ? err.message
+                                        : "Could not delete member account.",
+                                    );
+                                  } finally {
+                                    setDeletingMemberId(null);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                {deletingMemberId === member.id
+                                  ? t("admin.membersDeleting")
+                                  : t("admin.membersDeleteConfirmBtn")}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
 
                         {isEditing && (
                           <form

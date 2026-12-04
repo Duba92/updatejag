@@ -857,12 +857,12 @@ const dict = {
     en: "Enter at least one payment method with a name and account number.",
   },
   "admin.pwResetTitle": {
-    om: "Tarree Miseensotaa, Gulaallii, Jecha Iccitii & Buufannaa (CSV)",
-    en: "Member Directory, User Editing, Passwords & Downloads",
+    om: "Tarree Miseensotaa, Gulaallii, Haquu & Buufannaa PDF",
+    en: "Member Directory, User Editing, Deletion & PDF Downloads",
   },
   "admin.pwResetDesc": {
-    om: "Miseensota hunda maqaa, bilbila, muummee, waggaa barnootaa fi haala kaffaltiitiin ilaali, gulaali, jecha iccitii jijjiiri, akkasumas tarree kaffalan / hin kaffalin / waggaa filatameen CSV buufadhu. Barattoonni eebbifaman yaadachiisa kaffaltii irraa ni haqamu.",
-    en: "View, search, filter by academic year or payment status, edit member profile/phone/password, and download full CSV lists (All, Paid, Unpaid, or by Year). Graduated students are excluded from payment reminders.",
+    om: "Miseensota hunda maqaa, bilbila, muummee, waggaa barnootaa fi haala kaffaltiitiin ilaali, gulaali, jecha iccitii jijjiiri, haqi, akkasumas tarree kaffalan / hin kaffalin / waggaa filatameen PDF buufadhu. Barattoonni eebbifaman yaadachiisa kaffaltii irraa ni haqamu.",
+    en: "View, search, filter by academic year or payment status, edit or delete member accounts, reset passwords, and download formatted PDF lists (All, Paid, Unpaid, or by Year). Graduated students are excluded from payment reminders.",
   },
   "admin.pwResetSearch": {
     om: "Maqaa, bilbila, muummee ykn @username barbaadi…",
@@ -943,20 +943,20 @@ const dict = {
     en: "Graduated (Exempt)",
   },
   "admin.membersDownloadFiltered": {
-    om: "Tarree filatame buufadhu (CSV)",
-    en: "Download Filtered CSV",
+    om: "Tarree filatame (PDF)",
+    en: "Download Filtered PDF",
   },
   "admin.membersDownloadAll": {
-    om: "Hunda buufadhu (CSV)",
-    en: "Download All Users",
+    om: "Hunda buufadhu (PDF)",
+    en: "Download All Users PDF",
   },
   "admin.membersDownloadPaid": {
-    om: "Kan kaffalan buufadhu",
-    en: "Download Paid",
+    om: "Kan kaffalan (PDF)",
+    en: "Download Paid PDF",
   },
   "admin.membersDownloadUnpaid": {
-    om: "Kan hin kaffalin buufadhu",
-    en: "Download Unpaid",
+    om: "Kan hin kaffalin (PDF)",
+    en: "Download Unpaid PDF",
   },
   "admin.membersEditBtn": {
     om: "Odeeffannoo gulaali",
@@ -969,6 +969,22 @@ const dict = {
     om: "Odeeffannoon miseensaa milkaa'inaan haaromfameera.",
     en: "Member account updated.",
   },
+  "admin.membersDeleteBtn": { om: "Haqi", en: "Delete user" },
+  "admin.membersDeleteConfirmBtn": {
+    om: "Eeyyee, dhugumaan haqi",
+    en: "Confirm delete",
+  },
+  "admin.membersDeletePrompt": {
+    om: "Akkaawuntii fi maxxansa miseensa kanaa guutummaatti haquu barbaaddaa? Deebisuun hin danda'amu.",
+    en: "Permanently delete this user account and all their posts? This cannot be undone.",
+  },
+  "admin.membersDeleting": { om: "Haqamaa jira…", en: "Deleting…" },
+  "admin.membersDeleted": {
+    om: "Akkaawuntiin miseensaa guutummaatti haqameera.",
+    en: "Member account permanently deleted.",
+  },
+  "admin.membersAdminBadge": { om: "Bulchaa", en: "Admin" },
+  "admin.membersYouBadge": { om: "Ati", en: "You" },
   "admin.membersGraduatedExempt": {
     om: "Eebbifamaa · Yaadachiisa kaffaltii irraa bilisa",
     en: "Graduated · Exempt from fee reminders",
