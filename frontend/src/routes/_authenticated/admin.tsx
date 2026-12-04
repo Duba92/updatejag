@@ -159,9 +159,6 @@ function AdminDashboardPage() {
   >(null);
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
-  const [tempPwByUserId, setTempPwByUserId] = useState<Record<string, string>>(
-    {},
-  );
   const [resetResultByUserId, setResetResultByUserId] = useState<
     Record<
       string,
@@ -484,15 +481,6 @@ function AdminDashboardPage() {
     return (m.academicYear ?? "") === memberYearFilter;
   });
 
-  const paidYearMembers = yearScopedMembers.filter(
-    (m) => m.paymentStatus === "PAID",
-  );
-  const unpaidYearMembers = yearScopedMembers.filter(
-    (m) =>
-      !m.isGraduated &&
-      (m.paymentStatus === "UNPAID" || m.paymentStatus === "REJECTED"),
-  );
-
   const filteredMembers = yearScopedMembers.filter((m) => {
     if (memberPaymentFilter === "PAID" && m.paymentStatus !== "PAID") {
       return false;
@@ -516,9 +504,15 @@ function AdminDashboardPage() {
 
     const q = memberSearch.trim().toLowerCase();
     if (!q) return true;
+    const phoneDigits = (m.phone ?? "").replace(/\D/g, "");
+    const qDigits = q.replace(/\D/g, "");
+    const qLocalDigits = qDigits.startsWith("0") ? qDigits.slice(1) : qDigits;
+    const phoneMatches =
+      (m.phone ?? "").toLowerCase().includes(q) ||
+      (qLocalDigits.length >= 4 && phoneDigits.includes(qLocalDigits));
     return (
       m.fullName.toLowerCase().includes(q) ||
-      (m.phone ?? "").toLowerCase().includes(q) ||
+      phoneMatches ||
       (m.department ?? "").toLowerCase().includes(q) ||
       (m.university ?? "").toLowerCase().includes(q) ||
       (m.academicYear ?? "").toLowerCase().includes(q) ||
@@ -526,11 +520,42 @@ function AdminDashboardPage() {
     );
   });
 
+  const currentPdfScope = (() => {
+    if (memberPaymentFilter === "PAID") {
+      return { label: "paid-members", title: "Confirmed Paid Members" };
+    }
+    if (memberPaymentFilter === "UNPAID") {
+      return {
+        label: "unpaid-members",
+        title: "Unpaid Members (Excluding Graduated)",
+      };
+    }
+    if (memberPaymentFilter === "PENDING_VERIFICATION") {
+      return {
+        label: "pending-members",
+        title: "Pending Verification Members",
+      };
+    }
+    if (memberPaymentFilter === "GRADUATED") {
+      return {
+        label: "graduated-members",
+        title: "Graduated Members (Exempt)",
+      };
+    }
+    return { label: "all-members", title: "All Registered Members" };
+  })();
+
+  const hasActiveMemberFilter =
+    memberSearch.trim().length > 0 ||
+    memberYearFilter !== "ALL" ||
+    memberPaymentFilter !== "ALL";
+
   const downloadMembersPdf = async (
     rows: typeof d.members,
     scopeLabel: string,
     scopeTitle: string,
   ) => {
+    if (import.meta.env.SSR) return;
     if (rows.length === 0) {
       toast.error(t("admin.membersEmpty"));
       return;
@@ -1309,12 +1334,16 @@ function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+              <div className="mt-4 flex flex-col gap-2.5 lg:flex-row lg:items-center">
                 <Input
+                  type="search"
+                  name="jag-directory-search"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   placeholder={t("admin.pwResetSearch")}
-                  className="h-9 text-sm"
+                  className="h-9 flex-1 text-sm"
                 />
                 <select
                   aria-label={t("admin.membersFilterYear")}
@@ -1351,82 +1380,60 @@ function AdminDashboardPage() {
                     {t("admin.membersStatusGraduated")}
                   </option>
                 </select>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant="brand"
-                  disabled={exportingPdf}
+                  className="h-9 shrink-0"
+                  disabled={exportingPdf || filteredMembers.length === 0}
                   onClick={() =>
                     void downloadMembersPdf(
                       filteredMembers,
-                      "filtered-members",
-                      "Filtered Member Directory",
+                      currentPdfScope.label,
+                      currentPdfScope.title,
                     )
                   }
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {t("admin.membersDownloadFiltered")} ({filteredMembers.length}
-                  )
+                  {t("admin.membersDownloadPdf")} ({filteredMembers.length})
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={exportingPdf}
-                  onClick={() =>
-                    void downloadMembersPdf(
-                      yearScopedMembers,
-                      "all-members",
-                      "All Registered Members",
-                    )
-                  }
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  {t("admin.membersDownloadAll")} ({yearScopedMembers.length})
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={exportingPdf}
-                  onClick={() =>
-                    void downloadMembersPdf(
-                      paidYearMembers,
-                      "paid-members",
-                      "Confirmed Paid Members",
-                    )
-                  }
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  {t("admin.membersDownloadPaid")} ({paidYearMembers.length})
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={exportingPdf}
-                  onClick={() =>
-                    void downloadMembersPdf(
-                      unpaidYearMembers,
-                      "unpaid-members",
-                      "Unpaid Members (Excluding Graduated)",
-                    )
-                  }
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  {t("admin.membersDownloadUnpaid")} ({unpaidYearMembers.length}
-                  )
-                </Button>
+                {hasActiveMemberFilter && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-9 shrink-0 text-xs"
+                    onClick={() => {
+                      setMemberSearch("");
+                      setMemberYearFilter("ALL");
+                      setMemberPaymentFilter("ALL");
+                    }}
+                  >
+                    {t("admin.membersClearFilters")}
+                  </Button>
+                )}
               </div>
 
               <div className="mt-4 max-h-[34rem] space-y-2.5 overflow-y-auto pr-1">
                 {filteredMembers.length === 0 ? (
-                  <p className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
-                    {t("admin.membersEmpty")}
-                  </p>
+                  <div className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
+                    <p>{t("admin.membersEmpty")}</p>
+                    {hasActiveMemberFilter && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="mt-3"
+                        onClick={() => {
+                          setMemberSearch("");
+                          setMemberYearFilter("ALL");
+                          setMemberPaymentFilter("ALL");
+                        }}
+                      >
+                        {t("admin.membersClearFilters")}
+                      </Button>
+                    )}
+                  </div>
                 ) : (
                   filteredMembers.map((member) => {
                     const isEditing = editingMemberId === member.id;
@@ -1752,6 +1759,7 @@ function AdminDashboardPage() {
                               <Input
                                 id={`edit-pw-${member.id}`}
                                 type="password"
+                                autoComplete="new-password"
                                 minLength={8}
                                 maxLength={128}
                                 value={editMemberForm.newPassword}
@@ -1764,103 +1772,80 @@ function AdminDashboardPage() {
                                 className="h-8 text-xs"
                               />
                             </div>
-                            <div className="flex justify-end gap-2 sm:col-span-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                onClick={() => setEditingMemberId(null)}
+                                disabled={resettingUserId === member.id}
+                                onClick={async () => {
+                                  setResettingUserId(member.id);
+                                  try {
+                                    const res = await submitMemberPasswordReset(
+                                      {
+                                        data: { targetUserId: member.id },
+                                      },
+                                    );
+                                    setResetResultByUserId((prev) => ({
+                                      ...prev,
+                                      [member.id]: {
+                                        temporaryPassword:
+                                          res.temporaryPassword,
+                                        deliveredViaTelegram:
+                                          res.deliveredViaTelegram,
+                                      },
+                                    }));
+                                    toast.success(
+                                      res.deliveredViaTelegram
+                                        ? t("admin.pwResetSent")
+                                        : t("admin.pwResetManualDone"),
+                                    );
+                                    setEditingMemberId(null);
+                                    await qc.invalidateQueries({
+                                      queryKey: ["admin-dashboard"],
+                                    });
+                                  } catch (err) {
+                                    toast.error(
+                                      err instanceof Error
+                                        ? err.message
+                                        : "Could not reset member password.",
+                                    );
+                                  } finally {
+                                    setResettingUserId(null);
+                                  }
+                                }}
                               >
-                                {t("admin.membersCancelEdit")}
+                                <KeyRound className="h-3.5 w-3.5" />
+                                {resettingUserId === member.id
+                                  ? t("admin.pwResetSending")
+                                  : member.telegramLinked &&
+                                      member.telegramActive
+                                    ? t("admin.pwResetSendBtn")
+                                    : t("admin.pwResetSetBtn")}
                               </Button>
-                              <Button
-                                type="submit"
-                                size="sm"
-                                variant="brand"
-                                disabled={savingMemberEdit}
-                              >
-                                {savingMemberEdit
-                                  ? t("admin.membersSavingEdit")
-                                  : t("admin.membersSaveEdit")}
-                              </Button>
+                              <div className="flex gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => setEditingMemberId(null)}
+                                >
+                                  {t("admin.membersCancelEdit")}
+                                </Button>
+                                <Button
+                                  type="submit"
+                                  size="sm"
+                                  variant="brand"
+                                  disabled={savingMemberEdit}
+                                >
+                                  {savingMemberEdit
+                                    ? t("admin.membersSavingEdit")
+                                    : t("admin.membersSaveEdit")}
+                                </Button>
+                              </div>
                             </div>
                           </form>
                         )}
-
-                        <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
-                          <Input
-                            type="password"
-                            minLength={8}
-                            maxLength={128}
-                            value={tempPwByUserId[member.id] ?? ""}
-                            onChange={(e) =>
-                              setTempPwByUserId({
-                                ...tempPwByUserId,
-                                [member.id]: e.target.value,
-                              })
-                            }
-                            placeholder={t("admin.pwResetTempLabel")}
-                            className="h-8 text-xs"
-                          />
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={resettingUserId === member.id}
-                            onClick={async () => {
-                              const customPw =
-                                tempPwByUserId[member.id]?.trim() || "";
-                              if (customPw && customPw.length < 8) {
-                                toast.error(t("pw.tooShort"));
-                                return;
-                              }
-                              setResettingUserId(member.id);
-                              try {
-                                const res = await submitMemberPasswordReset({
-                                  data: {
-                                    targetUserId: member.id,
-                                    temporaryPassword: customPw || undefined,
-                                  },
-                                });
-                                setTempPwByUserId((prev) => ({
-                                  ...prev,
-                                  [member.id]: "",
-                                }));
-                                setResetResultByUserId((prev) => ({
-                                  ...prev,
-                                  [member.id]: {
-                                    temporaryPassword: res.temporaryPassword,
-                                    deliveredViaTelegram:
-                                      res.deliveredViaTelegram,
-                                  },
-                                }));
-                                toast.success(
-                                  res.deliveredViaTelegram
-                                    ? t("admin.pwResetSent")
-                                    : t("admin.pwResetManualDone"),
-                                );
-                                await qc.invalidateQueries({
-                                  queryKey: ["admin-dashboard"],
-                                });
-                              } catch (err) {
-                                toast.error(
-                                  err instanceof Error
-                                    ? err.message
-                                    : "Could not reset member password.",
-                                );
-                              } finally {
-                                setResettingUserId(null);
-                              }
-                            }}
-                          >
-                            <KeyRound className="h-3.5 w-3.5" />
-                            {resettingUserId === member.id
-                              ? t("admin.pwResetSending")
-                              : member.telegramLinked && member.telegramActive
-                                ? t("admin.pwResetSendBtn")
-                                : t("admin.pwResetSetBtn")}
-                          </Button>
-                        </div>
 
                         {resetResultByUserId[member.id] && (
                           <div className="mt-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">

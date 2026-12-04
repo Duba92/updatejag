@@ -857,12 +857,12 @@ const dict = {
     en: "Enter at least one payment method with a name and account number.",
   },
   "admin.pwResetTitle": {
-    om: "Tarree Miseensotaa, Gulaallii, Haquu & Buufannaa PDF",
-    en: "Member Directory, User Editing, Deletion & PDF Downloads",
+    om: "Tarree Miseensotaa & Buufannaa PDF",
+    en: "Member Directory",
   },
   "admin.pwResetDesc": {
-    om: "Miseensota hunda maqaa, bilbila, muummee, waggaa barnootaa fi haala kaffaltiitiin ilaali, gulaali, jecha iccitii jijjiiri, haqi, akkasumas tarree kaffalan / hin kaffalin / waggaa filatameen PDF buufadhu. Barattoonni eebbifaman yaadachiisa kaffaltii irraa ni haqamu.",
-    en: "View, search, filter by academic year or payment status, edit or delete member accounts, reset passwords, and download formatted PDF lists (All, Paid, Unpaid, or by Year). Graduated students are excluded from payment reminders.",
+    om: "Waggaa barnootaa fi haala kaffaltiitiin filadhu, miseensota ilaali, gulaali ykn haqi, akkasumas tarree filatame PDF buufadhu. Barattoonni eebbifaman yaadachiisa kaffaltii irraa ni haqamu.",
+    en: "Filter members by academic year or payment status, edit or delete accounts, and download the list as PDF. Graduated students are excluded from fee reminders.",
   },
   "admin.pwResetSearch": {
     om: "Maqaa, bilbila, muummee ykn @username barbaadi…",
@@ -873,12 +873,12 @@ const dict = {
     en: "Temporary password (leave blank to auto-generate)",
   },
   "admin.pwResetSendBtn": {
-    om: "Jijjiiri & Telegram irratti ergi",
-    en: "Change & Send via Bot",
+    om: "Ofumaan uumi & Telegram irratti ergi",
+    en: "Auto-reset & Send via Bot",
   },
   "admin.pwResetSetBtn": {
-    om: "Jecha iccitii yeroo qopheessi",
-    en: "Set Temp Password",
+    om: "Jecha iccitii ofumaan qopheessi",
+    en: "Auto-generate Temp Password",
   },
   "admin.pwResetSending": { om: "Qophaa'aa jira…", en: "Updating…" },
   "admin.pwResetSent": {
@@ -942,25 +942,17 @@ const dict = {
     om: "Eebbifamtoota (Bilisa)",
     en: "Graduated (Exempt)",
   },
-  "admin.membersDownloadFiltered": {
-    om: "Tarree filatame (PDF)",
-    en: "Download Filtered PDF",
+  "admin.membersDownloadPdf": {
+    om: "PDF buufadhu",
+    en: "Download PDF",
   },
-  "admin.membersDownloadAll": {
-    om: "Hunda buufadhu (PDF)",
-    en: "Download All Users PDF",
-  },
-  "admin.membersDownloadPaid": {
-    om: "Kan kaffalan (PDF)",
-    en: "Download Paid PDF",
-  },
-  "admin.membersDownloadUnpaid": {
-    om: "Kan hin kaffalin (PDF)",
-    en: "Download Unpaid PDF",
+  "admin.membersClearFilters": {
+    om: "Qulqulleessi",
+    en: "Clear filters",
   },
   "admin.membersEditBtn": {
-    om: "Odeeffannoo gulaali",
-    en: "Edit user",
+    om: "Gulaali",
+    en: "Edit",
   },
   "admin.membersCancelEdit": { om: "Dhiisi", en: "Cancel" },
   "admin.membersSaveEdit": { om: "Jijjiirama olkaa'i", en: "Save changes" },
@@ -969,7 +961,7 @@ const dict = {
     om: "Odeeffannoon miseensaa milkaa'inaan haaromfameera.",
     en: "Member account updated.",
   },
-  "admin.membersDeleteBtn": { om: "Haqi", en: "Delete user" },
+  "admin.membersDeleteBtn": { om: "Haqi", en: "Delete" },
   "admin.membersDeleteConfirmBtn": {
     om: "Eeyyee, dhugumaan haqi",
     en: "Confirm delete",
