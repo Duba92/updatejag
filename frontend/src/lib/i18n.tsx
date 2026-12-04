@@ -849,12 +849,8 @@ const dict = {
     en: "Enter at least one payment method with a name and account number.",
   },
   "admin.pwResetTitle": {
-    om: "Tarree Miseensotaa & Buufannaa PDF",
-    en: "Member Directory",
-  },
-  "admin.pwResetDesc": {
-    om: "Waggaa barnootaa fi haala kaffaltiitiin filadhu, miseensota ilaali, gulaali ykn haqi, akkasumas tarree filatame PDF buufadhu. Barattoonni eebbifaman yaadachiisa kaffaltii irraa ni haqamu.",
-    en: "Filter members by academic year or payment status, edit or delete accounts, and download the list as PDF. Graduated students are excluded from fee reminders.",
+    om: "Miseensa",
+    en: "Member",
   },
   "admin.pwResetSearch": {
     om: "Maqaa, bilbila, muummee ykn @username barbaadi…",
