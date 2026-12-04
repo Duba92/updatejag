@@ -1,7 +1,7 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { l as require_react_dom, u as require_react } from "./@floating-ui/react-dom+[...].mjs";
-import { s as require_jsx_runtime } from "./@radix-ui/react-collection+[...].mjs";
 import { m as require_shim, p as require_with_selector } from "./@tanstack/react-router+[...].mjs";
+import { s as require_jsx_runtime } from "./@radix-ui/react-collection+[...].mjs";
 import { E as isiOS, G as Plugin, K as PluginKey, b as isAndroid, n as Editor } from "./@tiptap/core+[...].mjs";
 //#region ../node_modules/.bun/fast-equals@5.4.7/node_modules/fast-equals/dist/es/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);

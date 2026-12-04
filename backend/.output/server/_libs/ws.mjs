@@ -27,7 +27,7 @@ var __vite_optional_peer_dep_bufferutil_ws_exports = /* @__PURE__ */ __exportAll
 var __vite_optional_peer_dep_bufferutil_ws_default;
 var init___vite_optional_peer_dep_bufferutil_ws = __esmMin((() => {
 	__vite_optional_peer_dep_bufferutil_ws_default = {};
-	throw new Error(`Could not resolve "bufferutil" imported by "ws". Is it installed?`);
+	throw new Error(`Could not resolve "bufferutil" imported by "ws".`);
 }));
 //#endregion
 //#region ../node_modules/.bun/ws@8.23.1/node_modules/ws/lib/buffer-util.js
@@ -528,7 +528,7 @@ var __vite_optional_peer_dep_utf_8_validate_ws_exports = /* @__PURE__ */ __expor
 var __vite_optional_peer_dep_utf_8_validate_ws_default;
 var init___vite_optional_peer_dep_utf_8_validate_ws = __esmMin((() => {
 	__vite_optional_peer_dep_utf_8_validate_ws_default = {};
-	throw new Error(`Could not resolve "utf-8-validate" imported by "ws". Is it installed?`);
+	throw new Error(`Could not resolve "utf-8-validate" imported by "ws".`);
 }));
 //#endregion
 //#region ../node_modules/.bun/ws@8.23.1/node_modules/ws/lib/validation.js
