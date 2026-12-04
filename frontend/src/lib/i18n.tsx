@@ -135,8 +135,8 @@ const dict = {
     en: "Support JAG Association ",
   },
   "donate.subtitle": {
-    om: "Karaalee kaffaltii bulchaan qopheesse fayyadamuun gumaacha kee raawwadhu.",
-    en: "Use the official payment methods configured by the JAG administrator.",
+    om: "Karaalee kaffaltii armaan gadii keessaa kamuu fayyadamuun hanga barbaadde gumaachuu dandeessa.",
+    en: "Donate any amount you wish using any of the official accounts below.",
   },
   "donate.semester": { om: "Seemisteera", en: "Semester" },
   "donate.amount": { om: "Hanga gumaachaa", en: "Contribution amount" },
@@ -807,16 +807,16 @@ const dict = {
     en: "Active Bot Subscribers",
   },
   "admin.paymentSharedNote": {
-    om: "Odeeffannoon kaffaltii kun qophii Gumaacha/Donate fuula duraa fi yaadachiisa Telegram irratti mul'ata.",
-    en: "These payment details are displayed in both the homepage Donate dialog and Telegram contribution reminders.",
+    om: "Herregoonni Karaalee Kaffaltii keessatti galmaa'an qophii Donate fi yaadachiisa Telegram irratti kallattiin fayyadamu.",
+    en: "Accounts registered under Payment Methods are automatically used for both Donate and Telegram reminders.",
   },
   "admin.pmTitle": {
-    om: "Karaalee Kaffaltii (Gumaacha Seemisteeraa & Donate)",
-    en: "Payment Methods (Semester Contribution & Donate)",
+    om: "Karaalee Kaffaltii",
+    en: "Payment Methods",
   },
   "admin.pmDesc": {
-    om: "Baankotaa fi lakkoofsa herregaa waldaannaa asitti dabali ykn gulaali. Gumaacha seemisteeraa Telegram irrattis ta'e buttonii Donate fuula duraa irratti kallattiin hojjeta.",
-    en: "Add or edit official association bank and mobile-money accounts here. They automatically power both Telegram semester contribution reminders and the homepage Donate button.",
+    om: "Baankotaa fi lakkoofsa herregaa waldaannaa asitti ilaali, gulaali ykn dabali.",
+    en: "View, edit, or add official association bank and mobile-money accounts.",
   },
   "admin.pmMethodName": {
     om: "Maqaa baankii / karaa",

@@ -318,12 +318,13 @@ async function handleStatusCommand(subscriberId: string, chatId: string) {
   }
 
   if (status === "UNPAID" || status === "REJECTED") {
-    lines.push(
-      "",
-      "Payment information:",
-      semester.payment_instructions,
-      `Account: ${semester.payment_account_info}`,
-    );
+    const cleanInstructions = semester.payment_instructions.trim();
+    const acctInfo = semester.payment_account_info.trim();
+    if (cleanInstructions || acctInfo) {
+      lines.push("", "Payment information:");
+      if (cleanInstructions) lines.push(cleanInstructions);
+      if (acctInfo) lines.push(`Account: ${acctInfo}`);
+    }
   }
 
   await sendTelegramMessage({

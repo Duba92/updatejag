@@ -225,7 +225,7 @@ function createSupabaseClient() {
 
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
     console.warn(
-      "[AI Studio] Supabase env vars not configured — using local mock client",
+      "[Duba] Supabase env vars not configured — using local mock client",
     );
     return createMockBrowserClient() as unknown as ReturnType<
       typeof createClient<Database>

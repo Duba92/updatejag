@@ -46,9 +46,21 @@ export function buildFeeReminderPayload(semester: {
   replyMarkup: TelegramInlineKeyboardMarkup;
 } {
   const acctInfo = semester.payment_account_info.trim();
-  const accountLines = acctInfo.includes("\n")
-    ? ["Payment methods / accounts:", acctInfo]
-    : [`Account: ${acctInfo}`];
+  const cleanInstructions = semester.payment_instructions.trim();
+  const accountLines = !acctInfo
+    ? []
+    : acctInfo.includes("\n")
+      ? ["Payment methods / accounts:", acctInfo]
+      : [`Account: ${acctInfo}`];
+  const paymentInfoSection =
+    cleanInstructions || accountLines.length > 0
+      ? [
+          "",
+          "Payment information:",
+          ...(cleanInstructions ? [cleanInstructions] : []),
+          ...accountLines,
+        ]
+      : [];
 
   const text = [
     "📢 JAG Association Contribution Reminder",
@@ -58,10 +70,7 @@ export function buildFeeReminderPayload(semester: {
     `This is a reminder to pay your association contribution for ${semester.name}.`,
     "",
     `Amount: ${Number(semester.contribution_amount_etb)} ETB`,
-    "",
-    "Payment information:",
-    semester.payment_instructions,
-    ...accountLines,
+    ...paymentInfoSection,
     "",
     "After completing your payment, click the button below to notify the association administrator.",
     "",

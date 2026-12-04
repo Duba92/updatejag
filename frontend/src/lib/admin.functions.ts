@@ -45,8 +45,8 @@ export const saveSemesterConfig = createServerFn({ method: "POST" })
         startDate: isoDate,
         endDate: isoDate,
         contributionAmountEtb: z.number().positive().max(1_000_000),
-        paymentInstructions: z.string().trim().min(5).max(2000),
-        paymentAccountInfo: z.string().trim().min(3).max(500),
+        paymentInstructions: z.string().trim().max(2000).optional(),
+        paymentAccountInfo: z.string().trim().max(500).optional(),
         reminderFrequencyHours: z.number().int().min(1).max(720),
         remindersEnabled: z.boolean(),
       })
@@ -72,7 +72,7 @@ export const savePaymentMethods = createServerFn({ method: "POST" })
           )
           .min(1)
           .max(10),
-        paymentInstructions: z.string().trim().min(5).max(2000),
+        paymentInstructions: z.string().trim().max(2000).optional(),
         contributionAmountEtb: z.number().positive().max(1_000_000).optional(),
         semesterId: uuid.optional(),
       })

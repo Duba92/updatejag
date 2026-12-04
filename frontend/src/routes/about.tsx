@@ -133,7 +133,7 @@ function About() {
 
         <figure className="mx-auto w-full max-w-[280px] overflow-hidden rounded-2xl border bg-card p-2 shadow-card">
           <img
-            src="/assets/aistudio/Commemorative_Portrait_of_Kumaalaa_Jaatanii_Alii_Tandhuu_6c5c5401.png"
+            src="/assets/duba/Commemorative_Portrait_of_Kumaalaa_Jaatanii_Alii_Tandhuu_6c5c5401.png"
             alt={t("about.portraitAlt")}
             className="h-auto w-full rounded-xl object-contain"
           />

@@ -250,25 +250,6 @@ function Index() {
                 </p>
               ) : (
                 <div className="space-y-4">
-                  <div className="grid gap-3 rounded-2xl border bg-background p-4 text-sm sm:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground">
-                        {t("donate.semester")}
-                      </p>
-                      <p className="mt-0.5 font-bold">
-                        {donationInfo.semesterName}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground">
-                        {t("donate.amount")}
-                      </p>
-                      <p className="mt-0.5 font-bold text-brand">
-                        {donationInfo.contributionAmountEtb} ETB
-                      </p>
-                    </div>
-                  </div>
-
                   {donationInfo.paymentMethods.length > 0 ? (
                     <div className="space-y-2.5">
                       <p className="text-xs font-semibold text-muted-foreground">
@@ -332,17 +313,6 @@ function Index() {
                       </div>
                       <p className="mt-1 select-all whitespace-pre-wrap text-sm font-bold">
                         {donationInfo.paymentAccountInfo}
-                      </p>
-                    </div>
-                  )}
-
-                  {donationInfo.paymentInstructions && (
-                    <div className="rounded-2xl border bg-background p-4">
-                      <p className="text-xs font-semibold text-muted-foreground">
-                        {t("donate.instructions")}
-                      </p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">
-                        {donationInfo.paymentInstructions}
                       </p>
                     </div>
                   )}

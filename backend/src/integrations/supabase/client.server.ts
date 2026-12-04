@@ -38,7 +38,7 @@ function createSupabaseAdminClient() {
   const SUPABASE_SERVICE_ROLE_KEY = process.env["SUPABASE_SERVICE_ROLE_KEY"];
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    console.warn("[AI Studio] Supabase env vars not configured — using in-memory mock database");
+    console.warn("[Duba] Supabase env vars not configured — using in-memory mock database");
     return createMockSupabaseAdminClient() as unknown as ReturnType<typeof createClient<Database>>;
   }
 

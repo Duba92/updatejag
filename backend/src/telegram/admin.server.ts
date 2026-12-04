@@ -173,8 +173,8 @@ export async function upsertSemesterConfig(input: {
   startDate: string;
   endDate: string;
   contributionAmountEtb: number;
-  paymentInstructions: string;
-  paymentAccountInfo: string;
+  paymentInstructions?: string | undefined;
+  paymentAccountInfo?: string | undefined;
   reminderFrequencyHours: number;
   remindersEnabled: boolean;
 }) {
@@ -184,14 +184,45 @@ export async function upsertSemesterConfig(input: {
     throw new Error("Semester end date must be on or after the start date.");
   }
 
+  let resolvedAccountInfo = input.paymentAccountInfo?.trim();
+  let resolvedInstructions = input.paymentInstructions?.trim();
+
+  if (resolvedAccountInfo === undefined || resolvedInstructions === undefined) {
+    if (input.id) {
+      const { data: existing } = await supabaseAdmin
+        .from("semesters")
+        .select("payment_account_info, payment_instructions")
+        .eq("id", input.id)
+        .maybeSingle();
+      if (resolvedAccountInfo === undefined) {
+        resolvedAccountInfo = existing?.payment_account_info?.trim() || undefined;
+      }
+      if (resolvedInstructions === undefined) {
+        resolvedInstructions = existing?.payment_instructions?.trim() ?? "";
+      }
+    }
+    if (resolvedAccountInfo === undefined) {
+      const { data: latest } = await supabaseAdmin
+        .from("semesters")
+        .select("payment_account_info")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      resolvedAccountInfo = latest?.payment_account_info?.trim() ?? "";
+    }
+    if (resolvedInstructions === undefined) {
+      resolvedInstructions = "";
+    }
+  }
+
   const now = new Date().toISOString();
   const payload = {
     name: input.name.trim(),
     start_date: input.startDate,
     end_date: input.endDate,
     contribution_amount_etb: Number(input.contributionAmountEtb),
-    payment_instructions: input.paymentInstructions.trim(),
-    payment_account_info: input.paymentAccountInfo.trim(),
+    payment_instructions: resolvedInstructions,
+    payment_account_info: resolvedAccountInfo,
     reminder_frequency_hours: input.reminderFrequencyHours,
     reminders_enabled: input.remindersEnabled,
     updated_at: now,
@@ -220,7 +251,7 @@ export async function upsertSemesterConfig(input: {
 
 export async function savePaymentMethodsConfig(input: {
   methods: PaymentMethodItem[];
-  paymentInstructions: string;
+  paymentInstructions?: string | undefined;
   contributionAmountEtb?: number | undefined;
   semesterId?: string | undefined;
 }) {
@@ -231,10 +262,7 @@ export async function savePaymentMethodsConfig(input: {
     throw new Error("Add at least one payment method with a bank/method name and account number.");
   }
 
-  const cleanInstructions = input.paymentInstructions.trim();
-  if (!cleanInstructions) {
-    throw new Error("Enter payment instructions for members and donors.");
-  }
+  const cleanInstructions = input.paymentInstructions?.trim();
 
   const now = new Date().toISOString();
   let targetSemesterId = input.semesterId;
@@ -257,9 +285,11 @@ export async function savePaymentMethodsConfig(input: {
   if (targetSemesterId) {
     const updatePayload: Record<string, unknown> = {
       payment_account_info: formattedAccountInfo,
-      payment_instructions: cleanInstructions,
       updated_at: now,
     };
+    if (cleanInstructions !== undefined) {
+      updatePayload["payment_instructions"] = cleanInstructions;
+    }
     if (
       typeof input.contributionAmountEtb === "number" &&
       Number.isFinite(input.contributionAmountEtb) &&
@@ -297,7 +327,7 @@ export async function savePaymentMethodsConfig(input: {
       start_date: today,
       end_date: futureEnd,
       contribution_amount_etb: amount,
-      payment_instructions: cleanInstructions,
+      payment_instructions: cleanInstructions ?? "",
       payment_account_info: formattedAccountInfo,
       reminder_frequency_hours: 72,
       reminders_enabled: false,

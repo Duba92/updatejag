@@ -8,6 +8,8 @@ import {
   BellRing,
   CalendarRange,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Copy,
   CreditCard,
@@ -117,22 +119,21 @@ function AdminDashboardPage() {
   const [editingSemesterId, setEditingSemesterId] = useState<
     string | undefined
   >(undefined);
+  const [semesterFormOpen, setSemesterFormOpen] = useState(false);
   const [semesterForm, setSemesterForm] = useState({
     name: "",
     startDate: "",
     endDate: "",
     contributionAmountEtb: "100",
     paymentInstructions: "",
-    paymentAccountInfo: "",
     reminderFrequencyHours: "72",
     remindersEnabled: true,
   });
   const [savingSemester, setSavingSemester] = useState(false);
+  const [pmOpen, setPmOpen] = useState(false);
   const [pmMethods, setPmMethods] = useState<PaymentMethodItem[]>([
     { methodName: "", accountNumber: "", accountHolder: "" },
   ]);
-  const [pmInstructions, setPmInstructions] = useState("");
-  const [pmAmount, setPmAmount] = useState("100");
   const [pmInitialized, setPmInitialized] = useState(false);
   const [savingPm, setSavingPm] = useState(false);
   const [noteByDeclarationId, setNoteByDeclarationId] = useState<
@@ -193,8 +194,6 @@ function AdminDashboardPage() {
           }))
         : [{ methodName: "", accountNumber: "", accountHolder: "" }],
     );
-    setPmInstructions(dash.paymentInstructions || "");
-    setPmAmount(String(dash.paymentContributionAmountEtb || 100));
     setPmInitialized(true);
   }, [dashboardQuery.data, pmInitialized]);
 
@@ -305,7 +304,6 @@ function AdminDashboardPage() {
       endDate: "",
       contributionAmountEtb: "100",
       paymentInstructions: "",
-      paymentAccountInfo: "",
       reminderFrequencyHours: "72",
       remindersEnabled: true,
     });
@@ -313,13 +311,13 @@ function AdminDashboardPage() {
 
   const loadSemesterIntoForm = (sem: (typeof d.semesters)[number]) => {
     setEditingSemesterId(sem.id);
+    setSemesterFormOpen(true);
     setSemesterForm({
       name: sem.name,
       startDate: sem.start_date,
       endDate: sem.end_date,
       contributionAmountEtb: String(sem.contribution_amount_etb),
       paymentInstructions: sem.payment_instructions,
-      paymentAccountInfo: sem.payment_account_info,
       reminderFrequencyHours: String(sem.reminder_frequency_hours),
       remindersEnabled: sem.reminders_enabled,
     });
@@ -349,7 +347,6 @@ function AdminDashboardPage() {
           endDate: semesterForm.endDate,
           contributionAmountEtb: amount,
           paymentInstructions: semesterForm.paymentInstructions.trim(),
-          paymentAccountInfo: semesterForm.paymentAccountInfo.trim(),
           reminderFrequencyHours: freq,
           remindersEnabled: semesterForm.remindersEnabled,
         },
@@ -358,6 +355,7 @@ function AdminDashboardPage() {
         editingSemesterId ? "Semester updated" : "Semester created",
       );
       resetSemesterForm();
+      setSemesterFormOpen(false);
       setPmInitialized(false);
       await qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
       await qc.invalidateQueries({ queryKey: ["public-donation-info"] });
@@ -383,16 +381,6 @@ function AdminDashboardPage() {
     if (validMethods.length === 0) {
       return void toast.error(t("admin.pmValidation"));
     }
-    const cleanInstructions = pmInstructions.trim();
-    if (cleanInstructions.length < 5) {
-      return void toast.error(
-        "Enter payment instructions (at least 5 characters).",
-      );
-    }
-    const parsedAmount = Number(pmAmount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      return void toast.error("Enter a valid contribution amount in ETB.");
-    }
 
     setSavingPm(true);
     try {
@@ -400,8 +388,6 @@ function AdminDashboardPage() {
       const saved = await submitPaymentMethods({
         data: {
           methods: validMethods,
-          paymentInstructions: cleanInstructions,
-          contributionAmountEtb: parsedAmount,
           ...(targetSemId ? { semesterId: targetSemId } : {}),
         },
       });
@@ -778,325 +764,330 @@ function AdminDashboardPage() {
         <div className="mt-8 grid gap-8 lg:grid-cols-[420px_1fr]">
           {/* Left column: Payment Methods & Semester Configuration */}
           <div className="space-y-6">
-            <section className="rounded-2xl border bg-card p-6">
-              <div className="flex items-start gap-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                  <Wallet className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold">{t("admin.pmTitle")}</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t("admin.pmDesc")}
-                  </p>
-                </div>
-              </div>
-
-              <form
-                onSubmit={handleSavePaymentMethods}
-                className="mt-4 space-y-3"
+            <section className="rounded-2xl border bg-card p-4">
+              <Button
+                type="button"
+                variant={pmOpen ? "secondary" : "outline"}
+                className="h-auto w-full justify-between px-4 py-3 text-left"
+                onClick={() => setPmOpen((v) => !v)}
+                aria-expanded={pmOpen}
               >
-                {pmMethods.map((method, idx) => (
-                  <div
-                    key={idx}
-                    className="space-y-2 rounded-xl border bg-background p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-muted-foreground">
-                        #{idx + 1}
-                      </span>
-                      {pmMethods.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
+                <span className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                    <Wallet className="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold">
+                      {t("admin.pmTitle")}
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {d.paymentMethods.length > 0
+                        ? `${d.paymentMethods.length} account${d.paymentMethods.length === 1 ? "" : "s"} registered`
+                        : t("admin.pmDesc")}
+                    </span>
+                  </span>
+                </span>
+                {pmOpen ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                )}
+              </Button>
+
+              {pmOpen && (
+                <form
+                  onSubmit={handleSavePaymentMethods}
+                  className="mt-4 space-y-3 border-t pt-4"
+                >
+                  {pmMethods.map((method, idx) => (
+                    <div
+                      key={idx}
+                      className="space-y-2 rounded-xl border bg-background p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-muted-foreground">
+                          #{idx + 1}
+                        </span>
+                        {pmMethods.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPmMethods((cur) =>
+                                cur.filter((_, i) => i !== idx),
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-destructive hover:underline"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            {t("admin.pmRemoveBtn")}
+                          </button>
+                        )}
+                      </div>
+                      <div>
+                        <Label htmlFor={`pm-name-${idx}`}>
+                          {t("admin.pmMethodName")}
+                        </Label>
+                        <Input
+                          id={`pm-name-${idx}`}
+                          required
+                          value={method.methodName}
+                          onChange={(e) =>
                             setPmMethods((cur) =>
-                              cur.filter((_, i) => i !== idx),
+                              cur.map((item, i) =>
+                                i === idx
+                                  ? { ...item, methodName: e.target.value }
+                                  : item,
+                              ),
                             )
                           }
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-destructive hover:underline"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {t("admin.pmRemoveBtn")}
-                        </button>
-                      )}
+                          placeholder="e.g. CBE / Telebirr / Coopbank"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor={`pm-acct-${idx}`}>
+                          {t("admin.pmAccountNumber")}
+                        </Label>
+                        <Input
+                          id={`pm-acct-${idx}`}
+                          required
+                          value={method.accountNumber}
+                          onChange={(e) =>
+                            setPmMethods((cur) =>
+                              cur.map((item, i) =>
+                                i === idx
+                                  ? { ...item, accountNumber: e.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          placeholder="e.g. 1000123456789 / 0912345678"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor={`pm-holder-${idx}`}>
+                          {t("admin.pmAccountHolder")}
+                        </Label>
+                        <Input
+                          id={`pm-holder-${idx}`}
+                          value={method.accountHolder ?? ""}
+                          onChange={(e) =>
+                            setPmMethods((cur) =>
+                              cur.map((item, i) =>
+                                i === idx
+                                  ? { ...item, accountHolder: e.target.value }
+                                  : item,
+                              ),
+                            )
+                          }
+                          placeholder="e.g. JAG Students Association"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <Label htmlFor={`pm-name-${idx}`}>
-                        {t("admin.pmMethodName")}
-                      </Label>
-                      <Input
-                        id={`pm-name-${idx}`}
-                        required
-                        value={method.methodName}
-                        onChange={(e) =>
-                          setPmMethods((cur) =>
-                            cur.map((item, i) =>
-                              i === idx
-                                ? { ...item, methodName: e.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                        placeholder="e.g. CBE / Telebirr / Coopbank"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor={`pm-acct-${idx}`}>
-                        {t("admin.pmAccountNumber")}
-                      </Label>
-                      <Input
-                        id={`pm-acct-${idx}`}
-                        required
-                        value={method.accountNumber}
-                        onChange={(e) =>
-                          setPmMethods((cur) =>
-                            cur.map((item, i) =>
-                              i === idx
-                                ? { ...item, accountNumber: e.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                        placeholder="e.g. 1000123456789 / 0912345678"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor={`pm-holder-${idx}`}>
-                        {t("admin.pmAccountHolder")}
-                      </Label>
-                      <Input
-                        id={`pm-holder-${idx}`}
-                        value={method.accountHolder ?? ""}
-                        onChange={(e) =>
-                          setPmMethods((cur) =>
-                            cur.map((item, i) =>
-                              i === idx
-                                ? { ...item, accountHolder: e.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                        placeholder="e.g. JAG Students Association"
-                      />
-                    </div>
-                  </div>
-                ))}
+                  ))}
 
-                {pmMethods.length < 10 && (
+                  {pmMethods.length < 10 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() =>
+                        setPmMethods((cur) => [
+                          ...cur,
+                          {
+                            methodName: "",
+                            accountNumber: "",
+                            accountHolder: "",
+                          },
+                        ])
+                      }
+                    >
+                      <Plus className="h-4 w-4" />
+                      {t("admin.pmAddBtn").replace(/^\+\s*/, "")}
+                    </Button>
+                  )}
+
                   <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
+                    type="submit"
+                    variant="brand"
                     className="w-full"
-                    onClick={() =>
-                      setPmMethods((cur) => [
-                        ...cur,
-                        {
-                          methodName: "",
-                          accountNumber: "",
-                          accountHolder: "",
-                        },
-                      ])
-                    }
+                    disabled={savingPm}
                   >
-                    <Plus className="h-4 w-4" />
-                    {t("admin.pmAddBtn").replace(/^\+\s*/, "")}
+                    {savingPm ? t("admin.pmSaving") : t("admin.pmSaveBtn")}
                   </Button>
-                )}
-
-                <div>
-                  <Label htmlFor="pm-amount">{t("admin.pmAmount")}</Label>
-                  <Input
-                    id="pm-amount"
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    required
-                    value={pmAmount}
-                    onChange={(e) => setPmAmount(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="pm-instructions">
-                    {t("admin.pmInstructions")}
-                  </Label>
-                  <Textarea
-                    id="pm-instructions"
-                    rows={3}
-                    required
-                    value={pmInstructions}
-                    onChange={(e) => setPmInstructions(e.target.value)}
-                    placeholder="Transfer your contribution and write your full name in the reference."
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  variant="brand"
-                  className="w-full"
-                  disabled={savingPm}
-                >
-                  {savingPm ? t("admin.pmSaving") : t("admin.pmSaveBtn")}
-                </Button>
-              </form>
+                </form>
+              )}
             </section>
 
-            <section className="rounded-2xl border bg-card p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold">
-                  {editingSemesterId ? "Edit Semester" : "Configure Semester"}
-                </h2>
-                {editingSemesterId && (
-                  <button
-                    type="button"
-                    onClick={resetSemesterForm}
-                    className="text-xs font-semibold text-brand hover:underline"
-                  >
-                    + New semester
-                  </button>
+            <section className="rounded-2xl border bg-card p-4">
+              <Button
+                type="button"
+                variant={semesterFormOpen ? "secondary" : "outline"}
+                className="h-auto w-full justify-between px-4 py-3 text-left"
+                onClick={() => setSemesterFormOpen((v) => !v)}
+                aria-expanded={semesterFormOpen}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                    <CalendarRange className="h-4 w-4" />
+                  </span>
+                  <span className="text-sm font-bold">
+                    {editingSemesterId ? "Edit Semester" : "Configure Semester"}
+                  </span>
+                </span>
+                {semesterFormOpen ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
                 )}
-              </div>
-              <form onSubmit={handleSaveSemester} className="mt-4 space-y-4">
-                <div>
-                  <Label htmlFor="sem-name">Semester name</Label>
-                  <Input
-                    id="sem-name"
-                    required
-                    value={semesterForm.name}
-                    onChange={(e) =>
-                      setSemesterForm({ ...semesterForm, name: e.target.value })
-                    }
-                    placeholder="e.g. 2026 Semester II"
-                  />
+              </Button>
+
+              {semesterFormOpen && (
+                <div className="mt-4 border-t pt-4">
+                  {editingSemesterId && (
+                    <div className="mb-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={resetSemesterForm}
+                        className="text-xs font-semibold text-brand hover:underline"
+                      >
+                        + New semester
+                      </button>
+                    </div>
+                  )}
+                  <form onSubmit={handleSaveSemester} className="space-y-4">
+                    <div>
+                      <Label htmlFor="sem-name">Semester name</Label>
+                      <Input
+                        id="sem-name"
+                        required
+                        value={semesterForm.name}
+                        onChange={(e) =>
+                          setSemesterForm({
+                            ...semesterForm,
+                            name: e.target.value,
+                          })
+                        }
+                        placeholder="e.g. 2026 Semester II"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="sem-start">Start date</Label>
+                        <Input
+                          id="sem-start"
+                          type="date"
+                          required
+                          value={semesterForm.startDate}
+                          onChange={(e) =>
+                            setSemesterForm({
+                              ...semesterForm,
+                              startDate: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="sem-end">End date</Label>
+                        <Input
+                          id="sem-end"
+                          type="date"
+                          required
+                          value={semesterForm.endDate}
+                          onChange={(e) =>
+                            setSemesterForm({
+                              ...semesterForm,
+                              endDate: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="sem-amount">Contribution (ETB)</Label>
+                        <Input
+                          id="sem-amount"
+                          type="number"
+                          min="1"
+                          step="0.01"
+                          required
+                          value={semesterForm.contributionAmountEtb}
+                          onChange={(e) =>
+                            setSemesterForm({
+                              ...semesterForm,
+                              contributionAmountEtb: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="sem-freq">Reminder every (hrs)</Label>
+                        <Input
+                          id="sem-freq"
+                          type="number"
+                          min="1"
+                          max="720"
+                          required
+                          value={semesterForm.reminderFrequencyHours}
+                          onChange={(e) =>
+                            setSemesterForm({
+                              ...semesterForm,
+                              reminderFrequencyHours: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="sem-inst">
+                        Payment instructions (optional)
+                      </Label>
+                      <Textarea
+                        id="sem-inst"
+                        rows={3}
+                        value={semesterForm.paymentInstructions}
+                        onChange={(e) =>
+                          setSemesterForm({
+                            ...semesterForm,
+                            paymentInstructions: e.target.value,
+                          })
+                        }
+                        placeholder="Transfer the contribution and include your full name in the reference."
+                      />
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        {t("admin.paymentSharedNote")}
+                      </p>
+                    </div>
+                    <label className="flex items-center gap-2.5 text-sm font-medium">
+                      <input
+                        type="checkbox"
+                        checked={semesterForm.remindersEnabled}
+                        onChange={(e) =>
+                          setSemesterForm({
+                            ...semesterForm,
+                            remindersEnabled: e.target.checked,
+                          })
+                        }
+                        className="h-4 w-4 accent-brand"
+                      />
+                      Enable automatic reminders during semester dates
+                    </label>
+                    <Button
+                      type="submit"
+                      variant="brand"
+                      className="w-full"
+                      disabled={savingSemester}
+                    >
+                      {savingSemester
+                        ? "Saving…"
+                        : editingSemesterId
+                          ? "Update Semester"
+                          : "Save Semester"}
+                    </Button>
+                  </form>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="sem-start">Start date</Label>
-                    <Input
-                      id="sem-start"
-                      type="date"
-                      required
-                      value={semesterForm.startDate}
-                      onChange={(e) =>
-                        setSemesterForm({
-                          ...semesterForm,
-                          startDate: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="sem-end">End date</Label>
-                    <Input
-                      id="sem-end"
-                      type="date"
-                      required
-                      value={semesterForm.endDate}
-                      onChange={(e) =>
-                        setSemesterForm({
-                          ...semesterForm,
-                          endDate: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="sem-amount">Contribution (ETB)</Label>
-                    <Input
-                      id="sem-amount"
-                      type="number"
-                      min="1"
-                      step="0.01"
-                      required
-                      value={semesterForm.contributionAmountEtb}
-                      onChange={(e) =>
-                        setSemesterForm({
-                          ...semesterForm,
-                          contributionAmountEtb: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="sem-freq">Reminder every (hrs)</Label>
-                    <Input
-                      id="sem-freq"
-                      type="number"
-                      min="1"
-                      max="720"
-                      required
-                      value={semesterForm.reminderFrequencyHours}
-                      onChange={(e) =>
-                        setSemesterForm({
-                          ...semesterForm,
-                          reminderFrequencyHours: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="sem-acct">Payment account information</Label>
-                  <Textarea
-                    id="sem-acct"
-                    required
-                    rows={3}
-                    value={semesterForm.paymentAccountInfo}
-                    onChange={(e) =>
-                      setSemesterForm({
-                        ...semesterForm,
-                        paymentAccountInfo: e.target.value,
-                      })
-                    }
-                    placeholder="• CBE: 1000... (JAG Students Association)"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="sem-inst">Payment instructions</Label>
-                  <Textarea
-                    id="sem-inst"
-                    required
-                    rows={3}
-                    value={semesterForm.paymentInstructions}
-                    onChange={(e) =>
-                      setSemesterForm({
-                        ...semesterForm,
-                        paymentInstructions: e.target.value,
-                      })
-                    }
-                    placeholder="Transfer the contribution and include your full name in the reference."
-                  />
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    {t("admin.paymentSharedNote")}
-                  </p>
-                </div>
-                <label className="flex items-center gap-2.5 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={semesterForm.remindersEnabled}
-                    onChange={(e) =>
-                      setSemesterForm({
-                        ...semesterForm,
-                        remindersEnabled: e.target.checked,
-                      })
-                    }
-                    className="h-4 w-4 accent-brand"
-                  />
-                  Enable automatic reminders during semester dates
-                </label>
-                <Button
-                  type="submit"
-                  variant="brand"
-                  className="w-full"
-                  disabled={savingSemester}
-                >
-                  {savingSemester
-                    ? "Saving…"
-                    : editingSemesterId
-                      ? "Update Semester"
-                      : "Save Semester"}
-                </Button>
-              </form>
+              )}
             </section>
 
             <section className="rounded-2xl border bg-card p-6">
