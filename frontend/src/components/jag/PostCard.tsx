@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import {
   Eye,
   Heart,
-  Headphones,
   Image as ImageIcon,
   MessageCircle,
   PlayCircle,
@@ -16,7 +15,7 @@ export function PostCard({ post }: { post: Post }) {
   const { lang } = useLang();
   const cover =
     post.images[0]?.url ??
-    (post.youtube_id ? youtubeThumb(post.youtube_id) : post.audioCover?.url);
+    (post.youtube_id ? youtubeThumb(post.youtube_id) : undefined);
   return (
     <Link
       to="/posts/$id"
@@ -44,9 +43,6 @@ export function PostCard({ post }: { post: Post }) {
           <span className="ml-auto flex gap-1.5 text-muted-foreground">
             {post.images.length > 0 && (
               <ImageIcon className="h-3.5 w-3.5" aria-label="Photos" />
-            )}
-            {post.audio && (
-              <Headphones className="h-3.5 w-3.5" aria-label="Audio" />
             )}
             {post.youtube_id && (
               <PlayCircle className="h-3.5 w-3.5" aria-label="Video" />

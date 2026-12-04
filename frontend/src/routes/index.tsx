@@ -10,7 +10,6 @@ import {
   CreditCard,
   ExternalLink,
   HeartHandshake,
-  Headphones,
   PenLine,
   PlayCircle,
   Sprout,
@@ -18,7 +17,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
-import { AudioPlayer } from "@/components/jag/AudioPlayer";
 import { YouTubeEmbed } from "@/components/jag/YouTubeEmbed";
 import { postsQuery } from "@/lib/posts";
 import { POST_CATEGORIES } from "@/lib/constants";
@@ -35,7 +33,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Muuxannoo dhugaa, qajeelfama, sagalee fi viidiyoo barattoota Yuunivarsiitii Haramayaa.",
+          "Muuxannoo dhugaa, qajeelfama, suuraa fi viidiyoo barattoota Yuunivarsiitii Haramayaa.",
       },
       {
         property: "og:title",
@@ -110,7 +108,6 @@ function Index() {
   });
   const featured = posts?.filter((p) => p.featured) ?? [];
   const latest = posts?.slice(0, 6) ?? [];
-  const audio = posts?.filter((p) => p.audio).slice(0, 2) ?? [];
   const videos = posts?.filter((p) => p.youtube_id).slice(0, 2) ?? [];
   const trending = [...(posts ?? [])]
     .sort(
@@ -272,29 +269,72 @@ function Index() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border bg-background p-4">
-                    <div className="flex items-center justify-between gap-2">
+                  {donationInfo.paymentMethods.length > 0 ? (
+                    <div className="space-y-2.5">
                       <p className="text-xs font-semibold text-muted-foreground">
                         {t("donate.account")}
                       </p>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(
-                            donationInfo.paymentAccountInfo ?? "",
-                          );
-                          toast.success(t("donate.copied"));
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                        {t("donate.copyAccount")}
-                      </button>
+                      {donationInfo.paymentMethods.map((method, idx) => (
+                        <div
+                          key={`${method.methodName}-${method.accountNumber}-${idx}`}
+                          className="rounded-2xl border bg-background p-4"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold uppercase tracking-wide text-brand">
+                                {method.methodName}
+                              </p>
+                              <p className="mt-1 select-all break-all text-sm font-bold">
+                                {method.accountNumber}
+                              </p>
+                              {method.accountHolder && (
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                  {method.accountHolder}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(
+                                  method.accountNumber,
+                                );
+                                toast.success(t("donate.copied"));
+                              }}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold text-brand hover:bg-secondary"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                              {t("donate.copyAccount")}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                    <p className="mt-1 select-all whitespace-pre-wrap text-sm font-bold">
-                      {donationInfo.paymentAccountInfo}
-                    </p>
-                  </div>
+                  ) : (
+                    <div className="rounded-2xl border bg-background p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          {t("donate.account")}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(
+                              donationInfo.paymentAccountInfo ?? "",
+                            );
+                            toast.success(t("donate.copied"));
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          {t("donate.copyAccount")}
+                        </button>
+                      </div>
+                      <p className="mt-1 select-all whitespace-pre-wrap text-sm font-bold">
+                        {donationInfo.paymentAccountInfo}
+                      </p>
+                    </div>
+                  )}
 
                   {donationInfo.paymentInstructions && (
                     <div className="rounded-2xl border bg-background p-4">
@@ -394,52 +434,20 @@ function Index() {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4 lg:grid-cols-2">
-        {audio.length > 0 && (
-          <div className="mt-16">
-            <h2 className="mb-6 flex items-center gap-2 text-2xl font-bold">
-              <Headphones className="h-6 w-6 text-brand" />{" "}
-              {t("section.listen")}
-            </h2>
-            <div className="space-y-4">
-              {audio.map((p) => (
-                <div key={p.id}>
-                  <Link
-                    to="/posts/$id"
-                    params={{ id: p.id }}
-                    className="mb-2 block font-semibold hover:text-brand"
-                  >
-                    {p.title}
-                  </Link>
-                  {p.audio && (
-                    <AudioPlayer
-                      src={p.audio.url}
-                      title={p.audio_title}
-                      cover={p.audioCover?.url}
-                      compact
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {videos[0]?.youtube_id && (
-          <div className="mt-16">
-            <h2 className="mb-6 flex items-center gap-2 text-2xl font-bold">
-              <PlayCircle className="h-6 w-6 text-brand" /> {t("section.watch")}
-            </h2>
+      {videos[0]?.youtube_id && (
+        <Section title={t("section.watch")}>
+          <div className="max-w-3xl">
             <YouTubeEmbed id={videos[0].youtube_id} title={videos[0].title} />
             <Link
               to="/posts/$id"
               params={{ id: videos[0].id }}
-              className="mt-1 block font-semibold hover:text-brand"
+              className="mt-2 block font-semibold hover:text-brand"
             >
               {videos[0].title}
             </Link>
           </div>
-        )}
-      </div>
+        </Section>
+      )}
 
       {trending.length > 0 && (
         <Section title={t("section.trending")}>

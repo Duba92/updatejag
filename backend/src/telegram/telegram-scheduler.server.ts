@@ -1,3 +1,4 @@
+import { isGraduatedAcademicYear } from "@/lib/constants";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import {
   isTelegramBotEnabled,
@@ -44,6 +45,11 @@ export function buildFeeReminderPayload(semester: {
   text: string;
   replyMarkup: TelegramInlineKeyboardMarkup;
 } {
+  const acctInfo = semester.payment_account_info.trim();
+  const accountLines = acctInfo.includes("\n")
+    ? ["Payment methods / accounts:", acctInfo]
+    : [`Account: ${acctInfo}`];
+
   const text = [
     "📢 JAG Association Contribution Reminder",
     "",
@@ -55,7 +61,7 @@ export function buildFeeReminderPayload(semester: {
     "",
     "Payment information:",
     semester.payment_instructions,
-    `Account: ${semester.payment_account_info}`,
+    ...accountLines,
     "",
     "After completing your payment, click the button below to notify the association administrator.",
     "",
@@ -77,6 +83,7 @@ export async function runSemesterFeeReminders(opts?: {
   activeSemesterCount: number;
   sentCount: number;
   skippedPaidOrPending: number;
+  skippedGraduated: number;
   skippedFrequency: number;
   blockedCount: number;
   failedCount: number;
@@ -86,6 +93,7 @@ export async function runSemesterFeeReminders(opts?: {
       activeSemesterCount: 0,
       sentCount: 0,
       skippedPaidOrPending: 0,
+      skippedGraduated: 0,
       skippedFrequency: 0,
       blockedCount: 0,
       failedCount: 0,
@@ -109,22 +117,33 @@ export async function runSemesterFeeReminders(opts?: {
       activeSemesterCount: 0,
       sentCount: 0,
       skippedPaidOrPending: 0,
+      skippedGraduated: 0,
       skippedFrequency: 0,
       blockedCount: 0,
       failedCount: 0,
     };
   }
 
-  const { data: subscribers, error: subErr } = await supabaseAdmin
-    .from("telegram_subscribers")
-    .select("*")
-    .eq("is_active", true)
-    .eq("bot_blocked", false);
+  const [{ data: subscribers, error: subErr }, { data: profiles, error: profErr }] =
+    await Promise.all([
+      supabaseAdmin
+        .from("telegram_subscribers")
+        .select("*")
+        .eq("is_active", true)
+        .eq("bot_blocked", false),
+      supabaseAdmin.from("profiles").select("id, academic_year"),
+    ]);
 
   if (subErr) throw new Error(subErr.message);
+  if (profErr) throw new Error(profErr.message);
+
+  const graduatedProfileIds = new Set(
+    (profiles ?? []).filter((p) => isGraduatedAcademicYear(p.academic_year)).map((p) => p.id),
+  );
 
   let sentCount = 0;
   let skippedPaidOrPending = 0;
+  let skippedGraduated = 0;
   let skippedFrequency = 0;
   let blockedCount = 0;
   let failedCount = 0;
@@ -163,6 +182,11 @@ export async function runSemesterFeeReminders(opts?: {
     const messagePayload = buildFeeReminderPayload(semester);
 
     for (const sub of subscribers ?? []) {
+      if (sub.profile_id && graduatedProfileIds.has(sub.profile_id)) {
+        skippedGraduated += 1;
+        continue;
+      }
+
       if (excludedSubscribers.has(sub.id)) {
         skippedPaidOrPending += 1;
         continue;
@@ -225,6 +249,7 @@ export async function runSemesterFeeReminders(opts?: {
     activeSemesterCount: activeSemesters.length,
     sentCount,
     skippedPaidOrPending,
+    skippedGraduated,
     skippedFrequency,
     blockedCount,
     failedCount,

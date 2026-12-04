@@ -1,0 +1,1 @@
+import{n as e,s as t}from"./jsx-runtime-DstsIn2u.js";function n(e){return e?.isNotFound===!0}var r=t(e(),1),i=r.createContext(null);function a(e){return r.useContext(i)}export{i as n,n as r,a as t};

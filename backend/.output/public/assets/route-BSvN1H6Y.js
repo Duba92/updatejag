@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DstsIn2u.js";import{I as t}from"./index-BSLasgLU.js";var n=e(),r=()=>(0,n.jsx)(t,{});export{r as component};

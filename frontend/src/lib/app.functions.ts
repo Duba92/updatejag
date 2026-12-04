@@ -57,20 +57,6 @@ export const togglePostInteraction = createServerFn({ method: "POST" })
     return toggleAppInteraction(data.postId, data.kind);
   });
 
-export const getMyFollowStatus = createServerFn({ method: "GET" })
-  .validator((input) => z.object({ profileId: uuid }).parse(input))
-  .handler(async ({ data }) => {
-    const { getAppFollowStatus } = await import("@backend/app-data.server");
-    return getAppFollowStatus(data.profileId);
-  });
-
-export const toggleFollow = createServerFn({ method: "POST" })
-  .validator((input) => z.object({ profileId: uuid }).parse(input))
-  .handler(async ({ data }) => {
-    const { toggleAppFollow } = await import("@backend/app-data.server");
-    return toggleAppFollow(data.profileId);
-  });
-
 export const getMyNotifications = createServerFn({ method: "GET" }).handler(
   async () => {
     const { getAppNotifications } = await import("@backend/app-data.server");
@@ -125,7 +111,7 @@ export const createSignedUpload = createServerFn({ method: "POST" })
   .validator((input) =>
     z
       .object({
-        bucket: z.enum(["avatars", "post-images", "post-audio"]),
+        bucket: z.enum(["avatars", "post-images"]),
         fileName: z.string().min(1).max(255),
         contentType: z.string().min(1).max(120),
         size: z.number().int().positive(),
@@ -176,8 +162,8 @@ export const addPostMedia = createServerFn({ method: "POST" })
     z
       .object({
         postId: uuid,
-        kind: z.enum(["image", "audio"]),
-        bucket: z.enum(["post-images", "post-audio"]),
+        kind: z.enum(["image"]),
+        bucket: z.enum(["post-images"]),
         path: z.string().min(1).max(1024),
         ref: z.string().min(1).max(2048),
         caption: z.string().trim().max(200).nullable(),

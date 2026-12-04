@@ -169,10 +169,6 @@ const dict = {
   "section.seeAll": { om: "Hunda ilaali", en: "See all" },
   "section.trending": { om: "Kan amma beekkaman", en: "Trending now" },
   "section.categories": { om: "Ramaddii beekkaman", en: "Popular categories" },
-  "section.listen": {
-    om: "Muuxannoo dhaggeeffadhu",
-    en: "Listen to experiences",
-  },
   "section.watch": { om: "Daawwadhuut baradhu", en: "Watch & learn" },
   "empty.posts": {
     om: "Amma muuxannoon hin jiru — jalqaba ta'ee qoodi.",
@@ -197,8 +193,8 @@ const dict = {
   },
   "how.step4.t": { om: "Waliin guddadhaa", en: "Grow together" },
   "how.step4.d": {
-    om: "Barattoota hordofi, hawaasa hunda ol kaasu ijaari.",
-    en: "Follow students and build a community that lifts everyone.",
+    om: "Barattoota waliin walqunnami, hawaasa hunda ol kaasu ijaari.",
+    en: "Connect with students and build a community that lifts everyone.",
   },
   "how.step": { om: "TARKANFII", en: "STEP" },
 
@@ -309,7 +305,6 @@ const dict = {
   "explore.tab.all": { om: "Hunda", en: "All" },
   "explore.tab.experiences": { om: "Muuxannoo", en: "Experiences" },
   "explore.tab.photos": { om: "Suuraa", en: "Photos" },
-  "explore.tab.audio": { om: "Sagalee", en: "Audio" },
   "explore.tab.videos": { om: "Viidiyoo", en: "Videos" },
   "explore.sort.latest": { om: "Haaraa", en: "Latest" },
   "explore.sort.popular": { om: "Beekamaa", en: "Most popular" },
@@ -498,14 +493,9 @@ const dict = {
     en: "This student doesn't exist.",
   },
   "profile.posts": { om: "maxxansa", en: "posts" },
-  "profile.followers": { om: "hordoftoota", en: "followers" },
-  "profile.following": { om: "kan hordofamu", en: "following" },
-  "profile.follow": { om: "Hordofi", en: "Follow" },
-  "profile.followingBtn": { om: "Hordofaa jirta", en: "Following" },
   "profile.edit": { om: "Profaayila gulaali", en: "Edit profile" },
   "profile.tab.posts": { om: "Maxxansa", en: "Posts" },
   "profile.tab.photos": { om: "Suuraa", en: "Photos" },
-  "profile.tab.audio": { om: "Sagalee", en: "Audio" },
   "profile.tab.saved": { om: "Olkaa'aman", en: "Saved" },
   "profile.tab.drafts": { om: "Wixinee", en: "Drafts" },
   "profile.empty": { om: "Asitti homtuu hin jiru.", en: "Nothing here yet." },
@@ -516,8 +506,8 @@ const dict = {
     en: "You're all caught up",
   },
   "notifications.emptyDesc": {
-    om: "Jaallachuun, yaadni fi hordoftoonni haaraan asitti mul'atu.",
-    en: "Likes, comments and new followers show up here.",
+    om: "Jaallachuun fi yaadni haaraan asitti mul'atu.",
+    en: "Likes, comments and replies show up here.",
   },
   "notifications.like": { om: "maxxansa kee jaallate", en: "liked your post" },
   "notifications.comment": {
@@ -528,19 +518,38 @@ const dict = {
     om: "yaada keetiif deebii kenne",
     en: "replied to your comment",
   },
-  "notifications.follow": {
-    om: "si hordofuu jalqabe",
-    en: "started following you",
-  },
 
-  "about.title": { om: "Waa'ee JAG", en: "About JAG" },
+  "about.title": {
+    om: "Waa'ee JAG fi Seenaa Jaatanii Alii",
+    en: "About JAG & Jatani Ali History",
+  },
   "about.eyebrow": {
     om: "Waldaanna Barattootaa Dhaloota Jaatanii Alii",
     en: "Jatani Ali Generation Students Association",
   },
   "about.intro": {
-    om: "JAG — Waldaanna Barattootaa Dhaloota Jaatanii Alii — hawaasa barattoota Yuunivarsiitii Haramayaa kan muuxannoo isaanii qooduun dhaloota itti aanuuf karaa laaffisanidha. Muuxannoon barataa tokkoo nama biraaf qajeelfama ta'a.",
-    en: "JAG — the Jatani Ali Generation Students Association (Waldeenna Barattootaa Dhaloota Jaatanii Alii) — is a community for students of Haramaya University who share what they've lived through so the next student has an easier path. One student's experience can become another student's guide.",
+    om: "JAG — Waldaanna Barattootaa Dhaloota Jaatanii Alii — hawaasa barattoota Yuunivarsiitii Haramayaa kan muuxannoo dhugaa walii qooduun dhaloota itti aanuuf karaa qajeelchudha. Waldaannan kun maqaa hogganaa beekamaa fi abbaa mul'ata barnootaa Shaalaqaa Jaatanii Alii Tandhuutiin kan moggaafame yoo ta'u, seenaan isaa miseensa JAG hundaaf fakkeenya naamusa, barnootaa fi tajaajila hawaasaati.",
+    en: "JAG — the Jatani Ali Generation Students Association (Waldeenna Barattootaa Dhaloota Jaatanii Alii) — is a Haramaya University student community where honest lived experiences guide the next generation. Named after the visionary leader and education champion Major (Shaalaqaa) Jatani Ali Tandhu, his life stands as a moral and educational model for every JAG member.",
+  },
+  "about.factOriginLabel": { om: "Bakka Dhalootaa", en: "Birthplace" },
+  "about.factOriginValue": {
+    om: "Malbanaa, Boorana (Kibba Oromiyaa)",
+    en: "Melbana, Borana (Southern Oromia)",
+  },
+  "about.factEraLabel": { om: "Bara Jireenyaa", en: "Life Span" },
+  "about.factEraValue": {
+    om: "1939/1942 – Adoolessa 2, 1992",
+    en: "c. 1939/1942 – July 2, 1992",
+  },
+  "about.factEduLabel": { om: "Barnoota Jalqabaa", en: "Early Education" },
+  "about.factEduValue": {
+    om: "Mana Barumsaa Bultii Madhaanii Alam (1952)",
+    en: "Medhane Alem Boarding School (1952)",
+  },
+  "about.factRoleLabel": { om: "Gahee Hoggansaa", en: "Public Leadership" },
+  "about.factRoleValue": {
+    om: "Shaalaqaa & Bulchaa Naannoo Booranaa",
+    en: "Major (Shaalaqaa) & Governor of Borana",
   },
   "about.quote": {
     om: "“Ilmaan teessani barsiifadhaa!”",
@@ -550,80 +559,145 @@ const dict = {
     om: "Shaalaqaa Jaatanii Alii Tandhuu (1939–1992)",
     en: "Major Jatani Ali Tandhu (1939–1992)",
   },
+  "about.quoteContext": {
+    om: "Dhaamsa kana ollaa horsiisee bulaa, waltajjii abbootii Gadaa fi maatii hunda keessatti irra deddeebi'ee dubbachaa ture—sababni isaas barnoonni qabeenya ongee fi yeroon hin balleessine ta'uu isaa amanuu isaati.",
+    en: "He repeated this call across pastoralist camps, elders' gatherings, and town meetings—convinced that education is the one wealth neither drought nor hardship can ever erase.",
+  },
   "about.historyTitle": {
     om: "Seenaa Guutuu Shaalaqaa Jaatanii Alii Tandhuu",
-    en: "The History & Legacy of Jatani Ali Tandhu",
+    en: "Complete Biography of Major Jatani Ali Tandhu",
   },
   "about.historyLead": {
-    om: "Shaalaqaa (Kumaalaa) Jaatanii Alii Tandhuu hogganaa cimaa, tajaajilaa hawaasaa fi abbaa mul'ataa kan jireenya hawaasa horsiisee bulaa Booranaa fi kibba Oromiyaa fooyyessuuf of kenneedha.",
-    en: "Major (Shaalaqaa) Jatani Ali Tandhu was a visionary statesman, public servant, and leader from Borana who dedicated his life to uplifting pastoralist communities across southern Oromia through education, unity, and development.",
+    om: "Seenaan Jaatanii Alii seenaa nama tokkoo qofa miti—seenaa akkamitti barataan maatii horsiisee bulaa keessaa bahe barnootaan of ijaaree, amanamummaadhaan ummata tajaajilee, mirgaa fi guddina dhaloota dhufuuf lubbuu isaa kenne agarsiisudha.",
+    en: "Jatani Ali's story is more than a personal biography—it shows how a young student from a pastoralist community used education to build character, served the public with integrity, lifted entire communities, and ultimately gave his life for the dignity of his people.",
   },
-  "about.earlyTitle": {
-    om: "Dhalootaa fi Barnoota Jalqabaa (1939–1960moota)",
-    en: "Early Life & Pioneer Education (1939–1960s)",
+  "about.stage1Period": { om: "1939 – 1951", en: "1939 – 1951" },
+  "about.stage1Title": {
+    om: "1. Dhalootaa fi Guddatinsa Malbanaa Keessatti",
+    en: "1. Roots & Childhood in Melbana, Borana",
   },
-  "about.earlyPeriod": { om: "1939 – 1952+", en: "1939 – 1952+" },
-  "about.earlyBody": {
-    om: "Jaatanii Alii Tandhuu naannoo bara 1939–1942tti ganda Malbanaa, godina Booranaa keessatti dhalate. Dhaloota Booranaa warra jalqabaa carraa barnoota ammayyaa argatan keessaa tokko ture. Bara 1952 irraa eegalee Finfinneetti Mana Barumsaa Bultii Madhaanii Alam (Medhane Alem Boarding School) seenee barnoota isaa cimsee hordofe. Dandeettii sammuu cimaa, ogummaa dubbii Afaan Oromoo, Amaariffaa fi Ingiliffaatiin, akkasumas hubannoo sirna Gadaa fi jireenya hawaasa horsiisee bulaa qabuun beekamaa ture.",
-    en: "Born around 1939–1942 in Melbana in the Borana region of southern Ethiopia, Jatani Ali Tandhu belonged to the pioneering generation of Borana youth to access modern formal schooling. Beginning in 1952, he attended the Medhane Alem Boarding School in Addis Ababa alongside fellow education pioneers such as Tadhi Liban. Known for his sharp intellect and fluency in Afaan Oromo, Amharic, and English, he combined modern education with deep respect for Borana Gadaa heritage.",
+  "about.stage1Body": {
+    om: "Jaatanii Alii Tandhuu naannoo bara 1939–1942tti ganda Malbanaa, godina Booranaa keessatti maatii horsiisee bulaa biratti dhalate. Jireenya baadiyyaa, rakkoo bishaanii fi hanqina manneen barumsaa naannicha keessa ture ijaan argee guddate. Sirna bulchiinsa aadaa Gadaa Booranaa jalatti kabaja manguddoo, haqa dubbachuu, obsa fi itti gaafatamummaa hawaasaa barate.",
+    en: "Born around 1939–1942 in Melbana in the Borana lowlands of southern Oromia, Jatani Ali grew up inside a pastoralist community shaped by the traditional Gadaa system. From childhood, he witnessed the daily realities of rural isolation, severe droughts, and the near-total absence of modern schools—experiences that planted a lifelong determination to expand opportunity for his people.",
   },
-  "about.serviceTitle": {
-    om: "Tajaajila Hawaasaa, Misoomaa fi Araara",
-    en: "Public Service, Development & Regional Unity",
+  "about.stage2Period": { om: "1952 – 1960moota", en: "1952 – 1960s" },
+  "about.stage2Title": {
+    om: "2. Dhaloota Barnoota Ammayyaa Jalqabe",
+    en: "2. Breaking Barriers Through Modern Education",
   },
-  "about.servicePeriod": { om: "1960moota – 1991", en: "1960s – 1991" },
-  "about.serviceBody": {
-    om: "Jaataniin Humna Poolisii Itoophiyaa keessatti sadarkaa Shaalaqaatti (Major) tajaajiluun itti aansuunis Ministeera Dhimma Keessaa jalatti bulchaa naannoolee garaagaraa—kan akka bulchiinsa Booranaa (Yaa'a Balloo, Areeroo fi Mooyyalee), Gaamoo Goofaa, Iluu Abbaa Booraa fi bulchiinsa poolisii Finfinnee—keessatti amanamummaan hojjete. Yeroo bulchaa Naannoo Bulchiinsa Booranaa turetti, hawaasa Booranaa, Gujii, Gabraa fi ollaa isaanii gidduutti nagaa fi tokkummaa cimse. Rakkoo bishaanii fi doofummaa furuuf manneen barumsaa sadarkaa jalqabaa fi bultii barattootaa, haroowwan bishaanii hedduu, dirreewwan ispoortii, baankii fi bu'uuraalee misoomaa hedduu ijaarsise.",
-    en: "Rising through the Ethiopian Police Force to the rank of Major (Shaalaqaa), Jatani Ali served in senior administrative roles under the Ministry of Interior, including leadership across Borana (Yabelo, Arero, and Moyale), Gamo Gofa, Ilubabor, and Addis Ababa police administration. As Governor of the Borana Administrative Region, he worked tirelessly to build peace and solidarity among Borana, Guji, Gabra, and neighboring communities. To overcome drought and marginalization, he spearheaded community primary schools, student hostels, earth water ponds (haroowwan) across arid lowlands, banks, ranches, and civic infrastructure.",
+  "about.stage2Body": {
+    om: "Jaataniin dhaloota Booranaa warra jalqabaa carraa barnoota ammayyaa argatan keessaa tokko ture. Bara 1952 irraa eegalee hiriyyaa isaa Aabba Taadhii Liiban waliin Finfinneetti Mana Barumsaa Bultii Madhaanii Alam (Medhane Alem Boarding School) seenee barnoota isaa cimsee hordofe. Qormaata fagaatanii barachuu mo'achuun Afaan Oromoo, Amaariffaa fi Ingiliffa sirriitti barate; boodas leenjii poolisii fi bulchiinsaatiin of gabbise.",
+    en: "Jatani Ali belonged to the first pioneering cohort of Borana youth to leave home for formal schooling. Starting in 1952, alongside his lifelong friend Tadhi Liban, he attended the Medhane Alem Boarding School in Addis Ababa. Overcoming distance and cultural barriers, he mastered Afaan Oromo, Amharic, and English, excelled academically, and went on to complete professional police and administrative training.",
   },
-  "about.exileTitle": {
-    om: "Godaansa fi Wareegama (Adoolessa 2, 1992)",
-    en: "Exile & Assassination (July 2, 1992)",
+  "about.stage3Period": { om: "1960moota – 1978", en: "1960s – 1978" },
+  "about.stage3Title": {
+    om: "3. Tajaajila Poolisii, Amanamummaa fi Eegumsa Daangaa",
+    en: "3. Disciplined Public Service & Peacebuilding",
   },
-  "about.exilePeriod": { om: "1991 – 1992", en: "1991 – 1992" },
-  "about.exileBody": {
-    om: "Jijjiirama siyaasaa bara 1991 booda, mirgaa fi kabaja ummata isaa irratti ejjennoo cimaa qabaachuu isaa irraa kan ka'e gara Keeniyaatti baqachuuf dirqame. Adoolessa 2, 1992tti magaalaa Naayiroobii keessatti shiraan ajjeefame. Wareegamni isaa ummata Oromoo fi Booranaa biratti gadda guddaa uume; seenaan isaa kitaaba hiriyyaa isaa Aabba Taadhii Liiban barreesse 'Jatani Ali Tandhu: Life & Legacy of a Borana Statesman' jedhuun galmaa'ee, soodduun yaadannoo isaa magaalaa Yaa'a Ballootti (Soodduu Jaatanii Alii) dhaabbateera.",
-    en: "Following the political transition of 1991, his outspoken advocacy for his people's rights and refusal to compromise on community welfare forced him into exile in Kenya. On July 2, 1992, he was assassinated in Nairobi, Kenya. Remembered across Borana and Oromia as a principled statesman and martyr (gooticha), his biography was preserved by lifelong friend Tadhi Liban in 'Jatani Ali Tandhu: Life & Legacy of a Borana Statesman,' and he is honored at the Soodduu Jaatanii Alii monument in Yabelo and through the Jatani Ali Foundation.",
+  "about.stage3Body": {
+    om: "Humna Poolisii Itoophiyaa keessatti naamusa cimaa fi hojii qulqulluun sadarkaa Shaalaqaatti (Major) gahe. Bulchiinsa poolisii Finfinnee fi Ministeera Dhimma Keessaa jalatti naannoolee akka Booranaa (Areeroo, Yaa'a Balloo fi Mooyyalee), Sidaamaa, Gaamoo Goofaa fi Iluu Abbaa Booraa keessatti tajaajile. Bara waraana 1977–1978 (1969–1970 A.L.I.) keessas hawaasa gosoota garaagaraa qindeessuun nageenya naannoo kibbaa eegsisuu fi waldhabdee Booranaa, Gujii, Gabraa fi ollaa gidduutti araaraan furuu irratti gahee olaanaa taphate.",
+    en: "Serving with distinction in the Ethiopian Police Force, he earned the rank of Major (Shaalaqaa) and held senior responsibilities under the Ministry of Interior in Addis Ababa, Arero, Yabelo, Moyale, Sidama, Gamo Gofa, and Ilubabor. During the 1977–1978 border conflict, he organized diverse local communities to protect southern Ethiopia while consistently mediating peace and brotherhood among Borana, Guji, Gabra, Arsi, and neighboring groups.",
+  },
+  "about.stage4Period": { om: "1978 – 1991", en: "1978 – 1991" },
+  "about.stage4Title": {
+    om: "4. Bulchaa Naannoo Booranaa: Barnoota, Bishaan fi Misooma",
+    en: "4. Transformational Governance in Borana",
+  },
+  "about.stage4Body": {
+    om: "Yeroo Bulchaa Naannoo Bulchiinsa Booranaa turetti, aangootti dhimma bahee of gabbisuu osoo hin taane jireenya ummataa jijjiiruuf hojjete. Manneen barumsaa jalqabaa baadiyyaa keessatti ijaarsisee ijoolleen horsiisee bulaa akka baratan taasise; barattoota fagaatanii dhufaniif magaalaa keessatti mana bultii (hostel) qopheesse. Rakkoo ongee hir'isuuf haroowwan bishaanii (haroowwan) hedduu qochisiise, dirreewwan ispoortii, baankii, gabaa fi bu'uuraalee misoomaa hedduu babal'ise. Malaammaltummaa irraa qulqulluu ta'uun, Abbootii Gadaa fi hawaasa waliin mar'achuun fakkeenya bulchiinsa gaarii ta'e.",
+    en: "As Governor of the Borana Administrative Region, Jatani Ali treated public office as a sacred duty to ordinary families. He mobilized rural communities to construct primary schools near settlements and built student hostels in towns like Yabelo so pastoralist youth would not drop out. To fight recurring drought, he oversaw the digging of numerous water ponds (haroowwan), expanded banks, ranches, markets, and stadiums, and governed with rare personal integrity—always listening directly to elders, Abbaa Gadaa leaders, and youth.",
+  },
+  "about.stage5Period": {
+    om: "1991 – Adoolessa 2, 1992",
+    en: "1991 – July 2, 1992",
+  },
+  "about.stage5Title": {
+    om: "5. Ejjennoo Haqaa, Godaansa fi Wareegama",
+    en: "5. Stand for Justice, Exile & Martyrdom",
+  },
+  "about.stage5Body": {
+    om: "Jijjiirama siyaasaa bara 1991 booda, mirgaa fi kabaja ummata isaa irratti garaa hin laafin; faayidaa dhuunfaatiif ejjennoo isaa hin gurgurre. Sababa kanaaf gara Keeniyaatti baqachuuf dirqamee, Adoolessa 2, 1992tti magaalaa Naayiroobii keessatti shiraan ajjeefame. Seenaan isaa kitaaba hiriyyaa isaa Aabba Taadhii Liiban barreesse 'Jatani Ali Tandhu: Life & Legacy of a Borana Statesman' keessatti galmaa'eera; soodduun yaadannoo isaa magaalaa Yaa'a Ballootti (Soodduu Jaatanii Alii) dhaabbatee, dhaabbanni Jatani Ali Foundation mul'ata isaa itti fufsiisaa jira.",
+    en: "After the political shift of 1991, his unwavering defense of his people's dignity and refusal to compromise for personal gain made him a target. Forced into exile in Kenya, he was assassinated in Nairobi on July 2, 1992. Honored across Borana and Oromia as a courageous statesman and martyr (gooticha), his life story was chronicled by Tadhi Liban in 'Jatani Ali Tandhu: Life & Legacy of a Borana Statesman,' commemorated at the Soodduu Jaatanii Alii monument in Yabelo, and sustained by the Jatani Ali Foundation.",
   },
   "about.adviceTitle": {
-    om: "Gorsa Jaatanii Alii: Barnoota fi Guddina Hawaasaa",
-    en: "His Famous Advice on Learning & Progress",
+    om: "Akkamitti Barnoota Gorsaa Ture? (Gorsa Isaa Barnoota Irratti)",
+    en: "How He Advised People to Learn & Prepare for the Future",
   },
   "about.adviceIntro": {
-    om: "Jaatanii Alii bakka hawaasni walitti qabamuu fi ollaa horsiisee bulaa hunda keessatti dubbii tokko irra deddeebi'ee gorsa ture: beekumsii fi barnoonni qabeenya yoomiyyuu hin badne ta'uu isaa. Horsiisni loonii ongee fi rooba dhabuudhaan baduu danda'a; barnoonni garuu dhaloota barsiisee, rakkoo naannoo isaa qoratee furmaata kan fiduu fi hawaasa doofummaa keessaa kan baasudha jedhee barsiisaa ture. Gorsi isaa inni beekkamaan 'Waan Gurguddoo Sadii' jedhamee beekama:",
-    en: "Wherever Jatani Ali met pastoralist families and elders, he taught that while cattle and material wealth can perish in a single drought, education stays with a person for life. He actively mobilized rural communities to build starter schools near settlements so children—boys and girls alike—could stay in school, gain literacy, enter universities, and return to uplift their society. His enduring message is remembered as the Three Great Pillars of Advice (Waan Gurguddoo Sadii):",
+    om: "Jaatanii Alii barnoota akka waa xiqqaatti osoo hin taane, akka furmaata jireenyaa fi lubbuu hawaasaatti ilaalaa ture. Yeroo naannoo Booranaa keessa deemu, manguddootaa fi maatii bira taa'ee Afaan Oromoo ifaa ta'een akkas jedhee gorsaa ture: 'Loon kumaa fi kumaatamni rooba dhabuu fi ongeen guyyaa tokkotti dhumuu danda'a; barnoonni sammuu ilmaan keessanii keessa jiru garuu yoomiyyuu hin badu.' Ijoollee dhiiraa fi dubaraa walqixa mana barumsaa akka ergan jajjabeessaa, mana bultii barattootaa daawwachaa, barattoota yuunivarsiitii immoo beekumsa argataniin deebi'anii rakkina hawaasa isaanii akka furan kakaasaa ture. Gorsi isaa kun 'Waan Gurguddoo Sadii' jedhamee beekama:",
+    en: "Jatani Ali viewed education not as a luxury, but as survival and liberation for marginalized communities. Traveling from village to village, he spoke plainly to pastoralist parents: 'Thousands of cattle can be lost in a single drought, yet the knowledge inside your child's mind can never be taken away.' He urged families to enroll both sons and daughters, personally checked on student dormitories and starter schools, and challenged university students to return with skills in science, water, health, and leadership. His core teachings are remembered as the Three Great Pillars of Advice (Waan Gurguddoo Sadii):",
   },
   "about.pillar1Title": {
     om: "1. “Ilmaan teessani barsiifadhaa”",
     en: "1. “Educate Your Children”",
   },
   "about.pillar1Desc": {
-    om: "Ijoollee dhiiraas ta'e dubaraa gara mana barumsaa ergaa; barnoonni furtuu bilisummaa, ogummaa fi gara fuulduraa jijjiiruuti. Barataan tokko yoo barate maatii fi hawaasa guutuu qajeelcha.",
-    en: "Prioritize schooling and higher learning for every child. Education builds lasting self-reliance, opens doors to science and leadership, and empowers one educated student to guide an entire community.",
+    om: "Ijoollee hundumaa—dhiiraas ta'e dubaraa—osoo hin addaan kutin barsiisaa. Barataan tokko yoo barate ofiis ni gargaara, maatii isaa ni qajeelcha, hawaasa guutuu dukkana wallaalummaa keessaa baasa.",
+    en: "Keep every boy and girl in school through higher education. One educated young person uplifts their family, guides younger students, and solves real community challenges.",
   },
   "about.pillar2Title": {
     om: "2. “Diratti mana jaarradhaa”",
     en: "2. “Build Permanent Homes in Towns”",
   },
   "about.pillar2Desc": {
-    om: "Manneen barumsaa, buufata fayyaa fi tajaajila hawaasaa biratti qubsuma dhaabbataa ijaarrachuun maatii fi ijoolleen barnoota isaanii addaan osoo hin kutin akka itti fufan gargaara.",
-    en: "Establish lasting settlements near schools, clinics, and civic centers so families gain stability and students do not have to abandon their education during seasonal hardships.",
+    om: "Magaalotaa fi bakka manni barumsaa, buufanni fayyaa fi tajaajilli jirutti qubsuma dhaabbataa ijaarrachuun ijoolleen barnoota isaanii osoo hin addaan kutin akka xumuran haala mijeessa.",
+    en: "Establish permanent homes near schools, clinics, and civic centers so families gain stability and children are never forced to abandon school during seasonal migration.",
   },
   "about.pillar3Title": {
     om: "3. “Beesee baankii naqadhaa”",
     en: "3. “Save Your Wealth in Banks”",
   },
   "about.pillar3Desc": {
-    om: "Qabeenya horsiisaan argamu qofa irratti osoo hin daangeffamin, maallaqa baankii keessatti qusachuun yeroo ongee fi rakkinaatti maatii fi barnoota ijoollee eeguuf wabii cimaa ta'a.",
-    en: "Convert vulnerable livestock wealth into secure savings. Banking protects families from recurring droughts and ensures parents can continuously fund their children's schooling.",
+    om: "Qabeenya loon qofa irratti hin rarraasinaa; maallaqa baankii keessatti qusachuun yeroo ongee fi balaa maatii baraaruuf, akkasumas baasii barnoota ilmaan keessanii itti fufsiisuuf wabii cimaa ta'a.",
+    en: "Do not leave all family security exposed to drought; safeguard earnings in banks so households remain resilient and can continuously support their children's education.",
+  },
+  "about.modelTitle": {
+    om: "Fakkeenya Miseensa JAG Hundaaf (Maal Irraa Baranna?)",
+    en: "A Model for Every JAG Member: Four Commitments",
+  },
+  "about.modelLead": {
+    om: "Seenaan Jaatanii Alii yaadannoo kaleessaa qofa miti—seera naamusaati kan miseensi Waldaanna Barattootaa Dhaloota Jaatanii Alii (JAG) hundi Yuunivarsiitii Haramayaa keessattis ta'e erga eebbifamee booda hordofu:",
+    en: "Jatani Ali's history is not just a story from the past—it is a living code of character and purpose for every member of the Jatani Ali Generation Students Association at Haramaya University and beyond:",
+  },
+  "about.model1Title": {
+    om: "Cimina Barnootaa fi Kaayyoo",
+    en: "1. Academic Discipline & Purpose",
+  },
+  "about.model1Desc": {
+    om: "Carraa barnootaa har'a arganne wareegamaa fi gorsa isaa irraa akka dhufe beekuun, yeroo keenya qisaasessuu dhiisnee qo'annoo keenya irratti cichuudhaan milkaa'ina qulqulluu galmeessisuu.",
+    en: "Honor the struggle that opened university doors by studying with discipline, avoiding distractions, pursuing high academic standards, and completing your degree with integrity.",
+  },
+  "about.model2Title": {
+    om: "Barataa Haaraa Qajeelchuu fi Deeggaruu",
+    en: "2. Mentoring & Lifting Fellow Students",
+  },
+  "about.model2Desc": {
+    om: "Akkuma inni mana bultii fi mana barumsaa ijaaree barattoota qarqaare, miseensonni JAG muuxannoo waggaa 1ffaa, filannoo muummee fi fooyya'iinsa GPA walii qooduun obbolaa isaanii duuba dhufan qajeelchu.",
+    en: "Just as he built hostels and schools for rural students, senior JAG members actively guide newcomers through first-year life, department choices, and GPA challenges so nobody fails alone.",
+  },
+  "about.model3Title": {
+    om: "Amanamummaa, Gad-of-qabuu fi Tokkummaa",
+    en: "3. Integrity, Humility & Unity",
+  },
+  "about.model3Desc": {
+    om: "Gargar qoqqooduu, soba fi ofittummaa irraa fagaachuu; kabajaa fi jaalalaan barattoota naannoo fi muummee hundaa walitti fiduun waldaanna nagaa fi obbolummaa ijaaruu.",
+    en: "Reject division, dishonesty, and selfishness. Build a united, respectful student brotherhood and sisterhood across all backgrounds—just as he built peace across diverse communities.",
+  },
+  "about.model4Title": {
+    om: "Eebba Boodas Hawaasa Tajaajiluu",
+    en: "4. Service Beyond Graduation",
+  },
+  "about.model4Desc": {
+    om: "Barnoonni of qofaaf osoo hin taane hawaasa jijjiiruuf akka ta'e hubachuun, beekumsaa fi dandeettii qabnuun maatii, naannoo fi dhaloota dhufu tajaajiluuf of qopheessuu.",
+    en: "Remember that a degree is not for personal pride alone—carry your skills back into communities, workplaces, and classrooms to create opportunities for the next generation.",
   },
   "about.jagConnectionTitle": {
     om: "Mul'anni Isaa JAG Keessatti Akkamitti Itti Fufa?",
     en: "How JAG Carries His Vision Forward Today",
   },
   "about.jagConnectionBody": {
-    om: "Waldaannan Barattootaa Dhaloota Jaatanii Alii (JAG) Yuunivarsiitii Haramayaatti maqaa isaa kabajamaan kan moggaafame gorsa isaa 'Ilmaan teessani barsiifadhaa!' jedhu hojiitti hiikuufidha. Barattoonni muuxannoo waggaa jalqabaa, mala qo'annoo, qormaatota jireenya kaampasii fi gorsa hojii walii qooduudhaan barataan haaraan tokko qofaa isaa akka hin rakkanne wal deeggaru.",
-    en: "Named in honor of his legacy, the Jatani Ali Generation (JAG) Students Association at Haramaya University puts 'Ilmaan teessani barsiifadhaa!' into action every day. By sharing honest advice on first-year transitions, study habits, GPA recovery, campus life, and careers, older students become guides for those arriving after them—building the educated, united generation Jatani Ali dreamed of.",
+    om: "Waldaannan Barattootaa Dhaloota Jaatanii Alii (JAG) Yuunivarsiitii Haramayaatti maqaa isaa kabajamaan kan ijaarame gorsa isaa 'Ilmaan teessani barsiifadhaa!' jedhu hojii qabatamaatti jijjiiruufidha. Barattoonni muuxannoo isaanii barreessuu, yaada walii kennuu fi wal deeggaruudhaan barataan kamiyyuu gargaarsa malee akka hin hafne taasisu—dhaloota barate, tokkoomaa fi biyyaaf bu'aa buusu ijaaruuf.",
+    en: "At Haramaya University, the Jatani Ali Generation (JAG) Students Association turns 'Ilmaan teessani barsiifadhaa!' into daily action. By writing honest guides, supporting one another through campus challenges, and pooling mutual contributions, JAG ensures no student walks alone—forging the educated, united generation Jatani Ali envisioned.",
   },
   "about.guidelines": { om: "Qajeelfama hawaasaa", en: "Community guidelines" },
   "about.g1": {
@@ -642,10 +716,53 @@ const dict = {
     om: "Dubbii jibbaa, rakkisuu, spam ykn wanta qormaata sobaan darbuuf gargaaru hin maxxansin.",
     en: "No hate speech, harassment, spam or exam cheating material.",
   },
-  "about.privacy": { om: "Iccitii & seera", en: "Privacy & terms" },
-  "about.privacyText": {
-    om: "Lakkoofsi bilbila keetii seenuuf qofa tajaajila malee barattoota biroof hin mul'atu. Maqaan, yuunivarsiitiin, muummeen fi seenaan kee profaayila irratti mul'ata. Maxxansa kee yeroo barbaaddetti gulaaluu ykn haquu dandeessa. Barreeffamni qajeelfama cabsu ni haqama.",
-    en: "Your phone number is used only to sign you in and is never shown to other students. Your name, university, department and bio are public on your profile. You can edit or delete your own posts at any time. Content that breaks the guidelines may be removed.",
+  "about.portraitAlt": {
+    om: "Suuraa yaadannoo Kumaalaa Jaatanii Alii Tandhuu (Shaalaqaa)",
+    en: "Commemorative portrait of Major (Shaalaqaa) Jatani Ali Tandhu",
+  },
+  "about.portraitCaption": {
+    om: "Kumaalaa Jaatanii Alii Tandhuu (Shaalaqaa) — Abbaa mul'ata barnootaa fi fakkeenya miseensota JAG.",
+    en: "Major (Shaalaqaa) Jatani Ali Tandhu — Education champion and role model for JAG members.",
+  },
+  "about.privacy": {
+    om: "Iccitii & seera (Privacy & Terms)",
+    en: "Privacy & terms",
+  },
+  "about.privacyLead": {
+    om: "Waldaannan Barattootaa JAG iccitii odeeffannoo barattootaa ni kabaja; seera ifaa fi qulqulluun waliin hojjechuu jajjabeessa:",
+    en: "JAG Students Association respects every member's privacy and keeps clear, transparent rules for how this platform works:",
+  },
+  "about.privacySec1Title": {
+    om: "1. Odeeffannoo Walitti Qabnu",
+    en: "1. Information We Collect",
+  },
+  "about.privacySec1Body": {
+    om: "Yeroo galmooftu maqaa guutuu, lakkoofsa bilbilaa fi jecha iccitii iccitumaan kuufamu ni galchita; akkasumas yuunivarsiitii, muummee, waggaa barnootaa fi seenaa dhuunfaa (bio) itti dabaluu dandeessa. Maxxansa, suuraa, yaada fi yoo fedhii keetiin Telegram walqunnamsiiste iddoo kaffaltii seemisteeraa ni galmeessina.",
+    en: "When you join, we store your full name, phone number, and securely hashed password, plus optional profile details such as university, department, academic year, and bio. We also store the posts, photos, and comments you publish, and—if you choose to link Telegram—your Telegram notification status and semester contribution records.",
+  },
+  "about.privacySec2Title": {
+    om: "2. Iccitii Lakkoofsa Bilbilaa & Mul'ata Profaayilaa",
+    en: "2. Phone Privacy & Profile Visibility",
+  },
+  "about.privacySec2Body": {
+    om: "Lakkoofsi bilbila keetii seenuu (login) fi quunnamtii bulchiinsa waldaannaa qofaaf tajaajila—barattoota biroo fi fuula hawaasaa irratti matumaa hin mul'atu. Maqaan, yuunivarsiitiin, muummeen, waggaan barnootaa fi muuxannoon ati maxxansite qofti miseensotaaf mul'atu.",
+    en: "Your phone number is used strictly for signing in and official association administration—it is never shown publicly or to other students. Only your display name, university, department, academic year, bio, and published experiences are visible on the community site.",
+  },
+  "about.privacySec3Title": {
+    om: "3. Itti Gaafatamummaa Miseensaa & Seera Fayyadamaa",
+    en: "3. Member Responsibilities & Terms of Use",
+  },
+  "about.privacySec3Body": {
+    om: "Muuxannoo dhugaa fi kabaja qabu qofa qoodi; dubbiin jibbaa, rakkisuun, spam fi qormaata sobaan darbuuf gargaaru dhorkaadha. Jecha iccitii kee dhoksi; yoo bulchaan jecha iccitii yeroo siif kenne battalumatti jijjiiri. Maxxansa kee yeroo kamiyyuu gulaaluu ykn haquu dandeessa; bulchaan maxxansa seera cabsu haquu danda'a.",
+    en: "Share truthful, respectful student experiences—hate speech, harassment, spam, and exam cheating are prohibited. Keep your password confidential and update any admin-issued temporary password immediately upon login. You may edit or delete your own posts at any time, and administrators may remove content that violates community guidelines.",
+  },
+  "about.privacySec4Title": {
+    om: "4. Gumaacha Seemisteeraa, Donate & Telegram",
+    en: "4. Contributions, Donations & Telegram Alerts",
+  },
+  "about.privacySec4Body": {
+    om: "Kaffaltiin seemisteeraa fi gumaachi fedhii (Donate) harkaan bulchaa waldaannaatiin mirkanaa'u. Barattoonni eebbifaman (Graduated) yaadachiisa kaffaltii seemisteeraa dirqamaa irraa bilisa ta'u. Yeroo barbaaddetti Settings keessatti ykn Telegram irratti /stop barreessuun beeksisa dhaabuu dandeessa.",
+    en: "Semester contributions and voluntary donations are verified manually by JAG administrators. Graduated students are automatically excluded from mandatory semester payment reminders. You can pause or unlink Telegram notifications at any time via /stop in the bot or in your Settings page.",
   },
 
   "gallery.close": { om: "Cufi", en: "Close" },
@@ -693,31 +810,103 @@ const dict = {
     om: "Odeeffannoon kaffaltii kun qophii Gumaacha/Donate fuula duraa fi yaadachiisa Telegram irratti mul'ata.",
     en: "These payment details are displayed in both the homepage Donate dialog and Telegram contribution reminders.",
   },
+  "admin.pmTitle": {
+    om: "Karaalee Kaffaltii (Gumaacha Seemisteeraa & Donate)",
+    en: "Payment Methods (Semester Contribution & Donate)",
+  },
+  "admin.pmDesc": {
+    om: "Baankotaa fi lakkoofsa herregaa waldaannaa asitti dabali ykn gulaali. Gumaacha seemisteeraa Telegram irrattis ta'e buttonii Donate fuula duraa irratti kallattiin hojjeta.",
+    en: "Add or edit official association bank and mobile-money accounts here. They automatically power both Telegram semester contribution reminders and the homepage Donate button.",
+  },
+  "admin.pmMethodName": {
+    om: "Maqaa baankii / karaa",
+    en: "Bank / Method name",
+  },
+  "admin.pmAccountNumber": {
+    om: "Lakkoofsa herregaa / bilbilaa",
+    en: "Account / Phone number",
+  },
+  "admin.pmAccountHolder": {
+    om: "Maqaa abbaa herregaa (yoo jiraate)",
+    en: "Account holder name (optional)",
+  },
+  "admin.pmAmount": {
+    om: "Hanga gumaacha idilee (ETB)",
+    en: "Default contribution amount (ETB)",
+  },
+  "admin.pmInstructions": {
+    om: "Qajeelfama kaffaltii",
+    en: "Payment instructions",
+  },
+  "admin.pmAddBtn": {
+    om: "+ Karaa kaffaltii biraa dabali",
+    en: "+ Add another payment method",
+  },
+  "admin.pmRemoveBtn": { om: "Haqi", en: "Remove" },
+  "admin.pmSaveBtn": {
+    om: "Karaalee kaffaltii olkaa'i",
+    en: "Save Payment Methods",
+  },
+  "admin.pmSaving": { om: "Olkaa'amaa jira…", en: "Saving…" },
+  "admin.pmSaved": {
+    om: "Karaaleen kaffaltii gumaacha seemisteeraa fi Donatef olkaa'amaniiru.",
+    en: "Payment methods saved for both semester contributions and Donate.",
+  },
+  "admin.pmValidation": {
+    om: "Yoo xiqqaate karaa kaffaltii tokko maqaa fi lakkoofsa herregaa sirrii waliin galchi.",
+    en: "Enter at least one payment method with a name and account number.",
+  },
   "admin.pwResetTitle": {
-    om: "Jecha Iccitii Miseensaa Karaa Boota Telegram Haaromsi",
-    en: "Member Password Reset (via Telegram Bot)",
+    om: "Tarree Miseensotaa, Gulaallii, Jecha Iccitii & Buufannaa (CSV)",
+    en: "Member Directory, User Editing, Passwords & Downloads",
   },
   "admin.pwResetDesc": {
-    om: "Miseensaaf jecha iccitii yeroo qopheessitee kallattiin Telegram isaa irratti ergi. Miseensi kun yeroo seenu battalumatti jecha iccitii jijjiiruu qaba.",
-    en: "Generate or enter a temporary password for a member and send it privately to their Telegram chat. They will be forced to change it immediately upon login.",
+    om: "Miseensota hunda maqaa, bilbila, muummee, waggaa barnootaa fi haala kaffaltiitiin ilaali, gulaali, jecha iccitii jijjiiri, akkasumas tarree kaffalan / hin kaffalin / waggaa filatameen CSV buufadhu. Barattoonni eebbifaman yaadachiisa kaffaltii irraa ni haqamu.",
+    en: "View, search, filter by academic year or payment status, edit member profile/phone/password, and download full CSV lists (All, Paid, Unpaid, or by Year). Graduated students are excluded from payment reminders.",
   },
   "admin.pwResetSearch": {
-    om: "Maqaa, muummee ykn @username barbaadi…",
-    en: "Search member name, department or @username…",
+    om: "Maqaa, bilbila, muummee ykn @username barbaadi…",
+    en: "Search name, phone, department or @username…",
   },
   "admin.pwResetTempLabel": {
     om: "Jecha iccitii yeroo (duwwaa yoo dhiiste ofumaan uumama)",
     en: "Temporary password (leave blank to auto-generate)",
   },
   "admin.pwResetSendBtn": {
-    om: "Jecha iccitii yeroo Telegram irratti ergi",
-    en: "Send Temp Password via Bot",
+    om: "Jijjiiri & Telegram irratti ergi",
+    en: "Change & Send via Bot",
   },
-  "admin.pwResetSending": { om: "Ergamaa jira…", en: "Sending…" },
+  "admin.pwResetSetBtn": {
+    om: "Jecha iccitii yeroo qopheessi",
+    en: "Set Temp Password",
+  },
+  "admin.pwResetSending": { om: "Qophaa'aa jira…", en: "Updating…" },
   "admin.pwResetSent": {
-    om: "Jechi iccitii yeroo karaa Telegram ergameera. Miseensi yeroo seenu jijjiiruu qaba.",
-    en: "Temporary password sent to the member via Telegram. They must change it on next sign-in.",
+    om: "Jechi iccitii haaromee Telegram irratti ergameera. Miseensi yeroo seenu jijjiiruu qaba.",
+    en: "Password updated and sent via Telegram. Member must change it on next sign-in.",
   },
+  "admin.pwResetManualDone": {
+    om: "Jechi iccitii yeroo qophaa'eera. Miseensaaf kenni—yeroo seenu battalumatti jijjiiruu qaba.",
+    en: "Temporary password set. Share it with the member—they will be required to change it on login.",
+  },
+  "admin.pwResetCreatedBoxTitle": {
+    om: "Jecha iccitii yeroo qophaa'e:",
+    en: "Temporary password created:",
+  },
+  "admin.pwResetViaBotNote": {
+    om: "Karaa Telegram ergameera. Asittis koppii gochuu dandeessa.",
+    en: "Delivered via Telegram bot. You can also copy it below.",
+  },
+  "admin.pwResetDirectNote": {
+    om: "Telegram waan hin qunnamneef jecha iccitii kana koppii gootee miseensaaf ergi.",
+    en: "Telegram is not linked, so copy this one-time password and share it directly with the member.",
+  },
+  "admin.pwResetCopyPw": { om: "Koppii godhi", en: "Copy" },
+  "admin.pwResetCopiedPw": {
+    om: "Jechi iccitii yeroo koppii ta'eera",
+    en: "Temporary password copied",
+  },
+  "admin.pwResetDismiss": { om: "Dhoksi", en: "Dismiss" },
   "admin.pwResetPendingBadge": {
     om: "Jijjiirraa Eegaa Jira",
     en: "Password Reset Pending",
@@ -726,6 +915,76 @@ const dict = {
   "admin.pwResetNotLinked": {
     om: "Telegram Hin Qunnamne",
     en: "Not Linked",
+  },
+  "admin.membersFilterYear": {
+    om: "Waggaa barnootaa:",
+    en: "Academic year:",
+  },
+  "admin.membersAllYears": {
+    om: "Waggaa hunda",
+    en: "All academic years",
+  },
+  "admin.membersFilterStatus": {
+    om: "Haala kaffaltii:",
+    en: "Payment filter:",
+  },
+  "admin.membersStatusAll": { om: "Miseensota hunda", en: "All members" },
+  "admin.membersStatusPaid": { om: "Kan kaffalan (Paid)", en: "Paid" },
+  "admin.membersStatusUnpaid": {
+    om: "Kan hin kaffalin (Eebbifamaa malee)",
+    en: "Unpaid (excl. Graduated)",
+  },
+  "admin.membersStatusPending": {
+    om: "Mirkaneessa eegaa jiran",
+    en: "Pending verification",
+  },
+  "admin.membersStatusGraduated": {
+    om: "Eebbifamtoota (Bilisa)",
+    en: "Graduated (Exempt)",
+  },
+  "admin.membersDownloadFiltered": {
+    om: "Tarree filatame buufadhu (CSV)",
+    en: "Download Filtered CSV",
+  },
+  "admin.membersDownloadAll": {
+    om: "Hunda buufadhu (CSV)",
+    en: "Download All Users",
+  },
+  "admin.membersDownloadPaid": {
+    om: "Kan kaffalan buufadhu",
+    en: "Download Paid",
+  },
+  "admin.membersDownloadUnpaid": {
+    om: "Kan hin kaffalin buufadhu",
+    en: "Download Unpaid",
+  },
+  "admin.membersEditBtn": {
+    om: "Odeeffannoo gulaali",
+    en: "Edit user",
+  },
+  "admin.membersCancelEdit": { om: "Dhiisi", en: "Cancel" },
+  "admin.membersSaveEdit": { om: "Jijjiirama olkaa'i", en: "Save changes" },
+  "admin.membersSavingEdit": { om: "Olkaa'amaa jira…", en: "Saving…" },
+  "admin.membersUpdated": {
+    om: "Odeeffannoon miseensaa milkaa'inaan haaromfameera.",
+    en: "Member account updated.",
+  },
+  "admin.membersGraduatedExempt": {
+    om: "Eebbifamaa · Yaadachiisa kaffaltii irraa bilisa",
+    en: "Graduated · Exempt from fee reminders",
+  },
+  "admin.membersPhone": { om: "Lakkoofsa bilbilaa", en: "Phone number" },
+  "admin.membersFullName": { om: "Maqaa guutuu", en: "Full name" },
+  "admin.membersUniversity": { om: "Yuunivarsiitii", en: "University" },
+  "admin.membersDepartment": { om: "Muummee (Department)", en: "Department" },
+  "admin.membersYear": { om: "Waggaa barnootaa", en: "Academic year" },
+  "admin.membersNewPasswordOpt": {
+    om: "Jecha iccitii haaraa (dirqama miti; duwwaa yoo dhiiste hin jijjiiramu)",
+    en: "New temporary password (optional — leave blank to keep current)",
+  },
+  "admin.membersEmpty": {
+    om: "Miseensonni ulaagaa kana guutan hin argamne.",
+    en: "No members match the selected filters.",
   },
 
   "error.notFound": { om: "Fuulli hin argamne", en: "Page not found" },

@@ -1,5 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { isGraduatedAcademicYear } from "@/lib/constants";
+import {
+  formatPaymentMethodsAccountInfo,
+  parsePaymentMethodsAccountInfo,
+  type PaymentMethodItem,
+} from "@/lib/payment-methods";
+import { toE164 } from "@/lib/phone-auth";
 import { getAppSessionUser, hashPassword, requireAppSessionUser } from "@backend/app-auth.server";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import { constantTimeSecretEquals } from "@backend/telegram/secret-verify.server";
@@ -21,6 +28,7 @@ import {
 } from "@backend/telegram/telegram-scheduler.server";
 
 const INITIAL_ADMIN_LOCK_KEY = "initial_admin";
+const MUST_CHANGE_LOCK_PREFIX = "must_change_pw:";
 
 function isMissingRelationError(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
@@ -210,6 +218,102 @@ export async function upsertSemesterConfig(input: {
   return data;
 }
 
+export async function savePaymentMethodsConfig(input: {
+  methods: PaymentMethodItem[];
+  paymentInstructions: string;
+  contributionAmountEtb?: number | undefined;
+  semesterId?: string | undefined;
+}) {
+  const admin = await requireAppAdminUser();
+
+  const formattedAccountInfo = formatPaymentMethodsAccountInfo(input.methods);
+  if (!formattedAccountInfo) {
+    throw new Error("Add at least one payment method with a bank/method name and account number.");
+  }
+
+  const cleanInstructions = input.paymentInstructions.trim();
+  if (!cleanInstructions) {
+    throw new Error("Enter payment instructions for members and donors.");
+  }
+
+  const now = new Date().toISOString();
+  let targetSemesterId = input.semesterId;
+
+  if (!targetSemesterId) {
+    const active = await findActiveSemester().catch(() => null);
+    if (active) {
+      targetSemesterId = active.id;
+    } else {
+      const { data: latest } = await supabaseAdmin
+        .from("semesters")
+        .select("id")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latest) targetSemesterId = latest.id;
+    }
+  }
+
+  if (targetSemesterId) {
+    const updatePayload: Record<string, unknown> = {
+      payment_account_info: formattedAccountInfo,
+      payment_instructions: cleanInstructions,
+      updated_at: now,
+    };
+    if (
+      typeof input.contributionAmountEtb === "number" &&
+      Number.isFinite(input.contributionAmountEtb) &&
+      input.contributionAmountEtb > 0
+    ) {
+      updatePayload["contribution_amount_etb"] = input.contributionAmountEtb;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("semesters")
+      .update(updatePayload)
+      .eq("id", targetSemesterId)
+      .select("*")
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "Failed to save payment methods.");
+    return {
+      semester: data,
+      paymentMethods: parsePaymentMethodsAccountInfo(data.payment_account_info),
+    };
+  }
+
+  const today = getAddisAbabaTodayDate();
+  const futureEnd = new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10);
+  const amount =
+    typeof input.contributionAmountEtb === "number" &&
+    Number.isFinite(input.contributionAmountEtb) &&
+    input.contributionAmountEtb > 0
+      ? input.contributionAmountEtb
+      : 100;
+
+  const { data, error } = await supabaseAdmin
+    .from("semesters")
+    .insert({
+      name: "JAG Association Contribution & Donate",
+      start_date: today,
+      end_date: futureEnd,
+      contribution_amount_etb: amount,
+      payment_instructions: cleanInstructions,
+      payment_account_info: formattedAccountInfo,
+      reminder_frequency_hours: 72,
+      reminders_enabled: false,
+      created_by: admin.id,
+      updated_at: now,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) throw new Error(error?.message ?? "Failed to save payment methods.");
+  return {
+    semester: data,
+    paymentMethods: parsePaymentMethodsAccountInfo(data.payment_account_info),
+  };
+}
+
 export async function verifyPaymentDeclaration(input: {
   declarationId: string;
   action: "CONFIRM" | "REJECT";
@@ -358,11 +462,34 @@ export async function getAdminDashboardData() {
     supabaseAdmin.from("posts").select("id, title, status"),
   ]);
 
-  const appUsersRes = await supabaseAdmin.from("app_users").select("id, must_change_password");
+  const [appUsersRes, lockRes] = await Promise.all([
+    supabaseAdmin.from("app_users").select("id, phone, must_change_password"),
+    supabaseAdmin.from("system_bootstrap_locks").select("lock_key"),
+  ]);
+
+  const appUserIds: string[] = [];
+  const phoneByUserId = new Map<string, string | null>();
   const mustChangeByUserId = new Map<string, boolean>();
   if (!appUsersRes.error && appUsersRes.data) {
     for (const u of appUsersRes.data) {
+      appUserIds.push(u.id);
+      phoneByUserId.set(u.id, u.phone ?? null);
       mustChangeByUserId.set(u.id, Boolean(u.must_change_password));
+    }
+  } else {
+    const fallbackUsers = await supabaseAdmin.from("app_users").select("id, phone");
+    for (const u of fallbackUsers.data ?? []) {
+      appUserIds.push(u.id);
+      phoneByUserId.set(u.id, u.phone ?? null);
+    }
+  }
+
+  if (!lockRes.error && lockRes.data) {
+    for (const lock of lockRes.data) {
+      if (lock.lock_key.startsWith(MUST_CHANGE_LOCK_PREFIX)) {
+        const uid = lock.lock_key.slice(MUST_CHANGE_LOCK_PREFIX.length);
+        if (uid) mustChangeByUserId.set(uid, true);
+      }
     }
   }
 
@@ -382,6 +509,11 @@ export async function getAdminDashboardData() {
     ) ??
     (semestersRes.data ?? []).find((s) => s.start_date <= today && s.end_date >= today) ??
     null;
+
+  const paymentSourceSemester = activeSemester ?? (semestersRes.data ?? [])[0] ?? null;
+  const paymentMethods = paymentSourceSemester
+    ? parsePaymentMethodsAccountInfo(paymentSourceSemester.payment_account_info)
+    : [];
 
   const enrichedSubscribers = (subscribersRes.data ?? []).map((s) => {
     const prof = s.profile_id ? profileById.get(s.profile_id) : undefined;
@@ -431,10 +563,30 @@ export async function getAdminDashboardData() {
 
   const unpaidMembers = activeSemester
     ? enrichedSubscribers.filter((sub) => {
+        if (
+          sub.profile_id &&
+          isGraduatedAcademicYear(profileById.get(sub.profile_id)?.academic_year)
+        ) {
+          return false;
+        }
         const st = activeDeclBySub.get(sub.id) ?? "UNPAID";
         return st === "UNPAID" || st === "REJECTED";
       })
     : [];
+
+  const declStatusByUserId = new Map<string, string>();
+  if (paymentSourceSemester) {
+    for (const decl of declarationsRes.data ?? []) {
+      if (decl.semester_id !== paymentSourceSemester.id) continue;
+      if (decl.profile_id) {
+        declStatusByUserId.set(decl.profile_id, decl.status);
+      }
+      const sub = subscriberById.get(decl.subscriber_id);
+      if (sub?.profile_id) {
+        declStatusByUserId.set(sub.profile_id, decl.status);
+      }
+    }
+  }
 
   const [botUsername, webhookInfo] = await Promise.all([
     getTelegramBotUsername(),
@@ -450,19 +602,30 @@ export async function getAdminDashboardData() {
     }
   }
 
-  const members = (profilesRes.data ?? [])
-    .map((p) => {
-      const sub = subscriberByProfileId.get(p.id);
+  const allMemberIds = new Set<string>([
+    ...appUserIds,
+    ...(profilesRes.data ?? []).map((p) => p.id),
+  ]);
+
+  const members = Array.from(allMemberIds)
+    .map((id) => {
+      const p = profileById.get(id);
+      const sub = subscriberByProfileId.get(id);
+      const isGraduated = isGraduatedAcademicYear(p?.academic_year);
       return {
-        id: p.id,
-        fullName: p.full_name,
-        university: p.university,
-        department: p.department,
-        academicYear: p.academic_year,
+        id,
+        fullName: p?.full_name || sub?.displayName || "JAG Member",
+        phone: phoneByUserId.get(id) ?? null,
+        university: p?.university ?? null,
+        department: p?.department ?? null,
+        academicYear: p?.academic_year ?? null,
+        isGraduated,
+        paymentStatus: declStatusByUserId.get(id) ?? "UNPAID",
+        paymentSemesterName: paymentSourceSemester?.name ?? null,
         telegramLinked: Boolean(sub),
         telegramActive: Boolean(sub && sub.is_active && !sub.bot_blocked),
         telegramUsername: sub?.telegram_username ?? null,
-        mustChangePassword: mustChangeByUserId.get(p.id) ?? false,
+        mustChangePassword: mustChangeByUserId.get(id) ?? false,
       };
     })
     .sort((a, b) => a.fullName.localeCompare(b.fullName));
@@ -478,6 +641,11 @@ export async function getAdminDashboardData() {
     webhookInfo,
     semesters: semestersRes.data ?? [],
     activeSemester,
+    paymentMethods,
+    paymentInstructions: paymentSourceSemester?.payment_instructions ?? "",
+    paymentContributionAmountEtb: paymentSourceSemester
+      ? Number(paymentSourceSemester.contribution_amount_etb)
+      : 100,
     subscribers: enrichedSubscribers,
     members,
     declarations: enrichedDeclarations,
@@ -551,6 +719,89 @@ export async function sendAdminTestTelegramMessage() {
   return { ok: true };
 }
 
+async function applyMemberTemporaryPassword(params: {
+  targetUserId: string;
+  memberName: string;
+  customPw?: string | undefined;
+  subscriber: {
+    telegram_chat_id: string;
+    telegram_username: string | null;
+    is_active: boolean;
+    bot_blocked: boolean;
+  } | null;
+}) {
+  const cleanCustom = params.customPw?.trim();
+  const tempPassword =
+    cleanCustom && cleanCustom.length >= 8
+      ? cleanCustom
+      : `JAG-${randomBytes(4).toString("hex")}-${randomBytes(2).toString("hex").toUpperCase()}`;
+
+  const newHash = await hashPassword(tempPassword);
+  const { error: updErr } = await supabaseAdmin
+    .from("app_users")
+    .update({ password_hash: newHash, must_change_password: true })
+    .eq("id", params.targetUserId);
+
+  if (updErr) {
+    const code = (updErr as { code?: string }).code ?? "";
+    const msg = updErr.message.toLowerCase();
+    if (code === "42703" || code === "PGRST204" || msg.includes("must_change_password")) {
+      const { error: fallbackErr } = await supabaseAdmin
+        .from("app_users")
+        .update({ password_hash: newHash })
+        .eq("id", params.targetUserId);
+      if (fallbackErr) {
+        throw new Error("Failed to reset member password.");
+      }
+      await supabaseAdmin.from("system_bootstrap_locks").upsert(
+        {
+          lock_key: `${MUST_CHANGE_LOCK_PREFIX}${params.targetUserId}`,
+          completed_by: params.targetUserId,
+          completed_at: new Date().toISOString(),
+        },
+        { onConflict: "lock_key" },
+      );
+    } else {
+      throw new Error("Failed to reset member password.");
+    }
+  }
+
+  // Revoke existing sessions so the member signs in using the temporary password
+  await supabaseAdmin.from("app_sessions").delete().eq("user_id", params.targetUserId);
+
+  let deliveredViaTelegram = false;
+  if (
+    params.subscriber &&
+    params.subscriber.is_active &&
+    !params.subscriber.bot_blocked &&
+    getTelegramBotToken()
+  ) {
+    try {
+      const signInUrl = `${getAppBaseUrl()}/auth`;
+      await sendTelegramMessage({
+        chatId: params.subscriber.telegram_chat_id,
+        text: [
+          "🔐 JAG Temporary Password Reset",
+          "",
+          `Hello ${params.memberName},`,
+          "An association administrator has reset your JAG website password.",
+          "",
+          `Temporary password: ${tempPassword}`,
+          "",
+          `Sign in at: ${signInUrl}`,
+          "For your security, you will be required to change this password immediately after signing in.",
+        ].join("\n"),
+      });
+      deliveredViaTelegram = true;
+    } catch (tgErr) {
+      console.error("Telegram password reset DM failed; returning one-time code to admin", tgErr);
+      deliveredViaTelegram = false;
+    }
+  }
+
+  return { tempPassword, deliveredViaTelegram };
+}
+
 export async function resetMemberPasswordViaTelegram(input: {
   targetUserId: string;
   temporaryPassword?: string | undefined;
@@ -587,66 +838,149 @@ export async function resetMemberPasswordViaTelegram(input: {
   if (accErr || profErr || subErr) {
     throw new Error("Could not load member details.");
   }
-  if (!account || !profile) {
+  if (!account) {
     throw new Error("Member account not found.");
   }
-  if (!subscriber) {
-    throw new Error(
-      "This member has not linked their Telegram account yet. Ask them to link Telegram in Settings first.",
-    );
-  }
-  if (!subscriber.is_active || subscriber.bot_blocked) {
-    throw new Error(
-      "This member's Telegram bot chat is paused or blocked. Ask them to send /start to the JAG bot first.",
-    );
+
+  const memberName = profile?.full_name || "JAG Member";
+  if (!profile) {
+    await supabaseAdmin.from("profiles").insert({
+      id: account.id,
+      full_name: memberName,
+    });
   }
 
-  const tempPassword =
-    customPw && customPw.length >= 8
-      ? customPw
-      : `JAG-${randomBytes(4).toString("hex")}-${randomBytes(2).toString("hex").toUpperCase()}`;
-
-  const newHash = await hashPassword(tempPassword);
-  const { error: updErr } = await supabaseAdmin
-    .from("app_users")
-    .update({ password_hash: newHash, must_change_password: true })
-    .eq("id", input.targetUserId);
-
-  if (updErr) {
-    const code = (updErr as { code?: string }).code ?? "";
-    const msg = updErr.message.toLowerCase();
-    if (code === "42703" || code === "PGRST204" || msg.includes("must_change_password")) {
-      throw new Error(
-        "Database migration 0008 is required. Run migration 0008_password_reset_and_must_change.sql in your Supabase SQL Editor.",
-      );
-    }
-    throw new Error("Failed to reset member password.");
-  }
-
-  // Revoke existing sessions so the member signs in using the temporary password
-  await supabaseAdmin.from("app_sessions").delete().eq("user_id", input.targetUserId);
-
-  const signInUrl = `${getAppBaseUrl()}/auth`;
-  await sendTelegramMessage({
-    chatId: subscriber.telegram_chat_id,
-    text: [
-      "🔐 JAG Temporary Password Reset",
-      "",
-      `Hello ${profile.full_name},`,
-      "An association administrator has reset your JAG website password.",
-      "",
-      `Temporary password: ${tempPassword}`,
-      "",
-      `Sign in at: ${signInUrl}`,
-      "For your security, you will be required to change this password immediately after signing in.",
-    ].join("\n"),
+  const { tempPassword, deliveredViaTelegram } = await applyMemberTemporaryPassword({
+    targetUserId: input.targetUserId,
+    memberName,
+    customPw,
+    subscriber: subscriber ?? null,
   });
 
   return {
     ok: true,
-    memberName: profile.full_name,
-    telegramUsername: subscriber.telegram_username,
-    deliveredViaTelegram: true,
+    memberName,
+    telegramUsername: subscriber?.telegram_username ?? null,
+    deliveredViaTelegram,
+    temporaryPassword: tempPassword,
+  };
+}
+
+export async function updateMemberAccountByAdmin(input: {
+  targetUserId: string;
+  fullName: string;
+  phone?: string | null | undefined;
+  university: string;
+  department: string;
+  academicYear: string;
+  newPassword?: string | null | undefined;
+}) {
+  await requireAppAdminUser();
+
+  const cleanName = input.fullName.trim();
+  if (cleanName.length < 2 || cleanName.length > 80) {
+    throw new Error("Full name must be between 2 and 80 characters.");
+  }
+
+  const cleanPassword = input.newPassword?.trim() ?? "";
+  if (cleanPassword.length > 0 && (cleanPassword.length < 8 || cleanPassword.length > 128)) {
+    throw new Error("Password must be between 8 and 128 characters.");
+  }
+
+  const cleanPhoneInput = input.phone?.trim() ?? "";
+  let normalizedPhone: string | null = null;
+  if (cleanPhoneInput.length > 0) {
+    normalizedPhone = toE164(cleanPhoneInput);
+    if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
+      throw new Error("Enter a valid phone number.");
+    }
+  }
+
+  const [
+    { data: account, error: accErr },
+    { data: profile, error: profErr },
+    { data: subscriber, error: subErr },
+  ] = await Promise.all([
+    supabaseAdmin.from("app_users").select("id, phone").eq("id", input.targetUserId).maybeSingle(),
+    supabaseAdmin.from("profiles").select("id").eq("id", input.targetUserId).maybeSingle(),
+    supabaseAdmin
+      .from("telegram_subscribers")
+      .select("id, telegram_chat_id, telegram_username, is_active, bot_blocked")
+      .eq("profile_id", input.targetUserId)
+      .maybeSingle(),
+  ]);
+
+  if (accErr || profErr || subErr) {
+    throw new Error("Could not load member details.");
+  }
+  if (!account) {
+    throw new Error("Member account not found.");
+  }
+
+  if (normalizedPhone && normalizedPhone !== account.phone) {
+    const { data: existingPhoneUser, error: phoneCheckErr } = await supabaseAdmin
+      .from("app_users")
+      .select("id")
+      .eq("phone", normalizedPhone)
+      .neq("id", input.targetUserId)
+      .maybeSingle();
+
+    if (phoneCheckErr) {
+      throw new Error("Could not verify phone number availability.");
+    }
+    if (existingPhoneUser) {
+      throw new Error("This phone number is already used by another account.");
+    }
+
+    const { error: phoneUpdErr } = await supabaseAdmin
+      .from("app_users")
+      .update({ phone: normalizedPhone })
+      .eq("id", input.targetUserId);
+    if (phoneUpdErr) {
+      throw new Error("Could not update member phone number.");
+    }
+  }
+
+  const profilePayload = {
+    full_name: cleanName,
+    university: input.university.trim() || null,
+    department: input.department.trim() || null,
+    academic_year: input.academicYear.trim() || null,
+  };
+
+  if (profile) {
+    const { error: updProfErr } = await supabaseAdmin
+      .from("profiles")
+      .update(profilePayload)
+      .eq("id", input.targetUserId);
+    if (updProfErr) throw new Error("Could not update member profile.");
+  } else {
+    const { error: insProfErr } = await supabaseAdmin
+      .from("profiles")
+      .insert({ id: input.targetUserId, ...profilePayload });
+    if (insProfErr) throw new Error("Could not create member profile.");
+  }
+
+  if (cleanPassword.length >= 8) {
+    const { tempPassword, deliveredViaTelegram } = await applyMemberTemporaryPassword({
+      targetUserId: input.targetUserId,
+      memberName: cleanName,
+      customPw: cleanPassword,
+      subscriber: subscriber ?? null,
+    });
+    return {
+      ok: true,
+      passwordChanged: true,
+      deliveredViaTelegram,
+      temporaryPassword: tempPassword,
+    };
+  }
+
+  return {
+    ok: true,
+    passwordChanged: false,
+    deliveredViaTelegram: false,
+    temporaryPassword: null,
   };
 }
 

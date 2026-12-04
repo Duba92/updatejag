@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
+import { parsePaymentMethodsAccountInfo, type PaymentMethodItem } from "@/lib/payment-methods";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import { getAppSessionUser, requireAppSessionUser } from "@backend/app-auth.server";
 
 const POST_SELECT =
   "*, author:profiles!posts_author_id_fkey(id, full_name, avatar_url, university), post_media(*), likes(count), comments(count)";
-const ALLOWED_BUCKETS = ["avatars", "post-images", "post-audio"] as const;
+const ALLOWED_BUCKETS = ["avatars", "post-images"] as const;
 type AllowedBucket = (typeof ALLOWED_BUCKETS)[number];
 
 function throwOnError(
@@ -130,51 +131,6 @@ export async function toggleAppInteraction(postId: string, kind: "like" | "bookm
   return { active: true };
 }
 
-export async function getAppFollowStatus(profileId: string) {
-  const user = await requireAppSessionUser();
-  const { data, error } = await supabaseAdmin
-    .from("follows")
-    .select("follower_id")
-    .eq("follower_id", user.id)
-    .eq("following_id", profileId)
-    .maybeSingle();
-  throwOnError(error);
-  return !!data;
-}
-
-export async function toggleAppFollow(profileId: string) {
-  const user = await requireAppSessionUser();
-  if (profileId === user.id) throw new Error("You can't follow your own profile.");
-  const { data: target, error: targetError } = await supabaseAdmin
-    .from("profiles")
-    .select("id")
-    .eq("id", profileId)
-    .maybeSingle();
-  throwOnError(targetError);
-  if (!target) throw new Error("This profile doesn't exist.");
-  const { data: existing, error } = await supabaseAdmin
-    .from("follows")
-    .select("follower_id")
-    .eq("follower_id", user.id)
-    .eq("following_id", profileId)
-    .maybeSingle();
-  throwOnError(error);
-  if (existing) {
-    const { error: deleteError } = await supabaseAdmin
-      .from("follows")
-      .delete()
-      .eq("follower_id", user.id)
-      .eq("following_id", profileId);
-    throwOnError(deleteError);
-    return { following: false };
-  }
-  const { error: insertError } = await supabaseAdmin
-    .from("follows")
-    .insert({ follower_id: user.id, following_id: profileId });
-  throwOnError(insertError);
-  return { following: true };
-}
-
 export async function getAppNotifications() {
   const user = await requireAppSessionUser();
   const { data, error } = await supabaseAdmin
@@ -183,6 +139,7 @@ export async function getAppNotifications() {
       "*, actor:profiles!notifications_actor_id_fkey(id, full_name, avatar_url), post:posts(id, title)",
     )
     .eq("user_id", user.id)
+    .neq("type", "follow")
     .order("created_at", { ascending: false })
     .limit(100);
   throwOnError(error);
@@ -205,7 +162,8 @@ export async function getAppUnreadCount() {
     .from("notifications")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id)
-    .eq("read", false);
+    .eq("read", false)
+    .neq("type", "follow");
   throwOnError(error);
   return count ?? 0;
 }
@@ -318,10 +276,6 @@ export async function createAppSignedUpload(input: {
   const constraints: Record<AllowedBucket, { maxSize: number; types: string[] }> = {
     avatars: { maxSize: 5 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp"] },
     "post-images": { maxSize: 8 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp"] },
-    "post-audio": {
-      maxSize: 10 * 1024 * 1024,
-      types: ["audio/mpeg", "audio/wav", "audio/mp4", "audio/ogg", "audio/webm", "audio/x-m4a"],
-    },
   };
   const contentType = input.contentType.split(";")[0]?.trim().toLowerCase() ?? "";
   const constraint = constraints[input.bucket];
@@ -405,6 +359,7 @@ export async function getPublicAppDonationInfo(): Promise<{
   contributionAmountEtb: number;
   paymentAccountInfo: string;
   paymentInstructions: string;
+  paymentMethods: PaymentMethodItem[];
   botUsername: string | null;
 } | null> {
   const [{ findActiveSemester }, { getTelegramBotUsername }] = await Promise.all([
@@ -431,6 +386,7 @@ export async function getPublicAppDonationInfo(): Promise<{
     contributionAmountEtb: Number(semester.contribution_amount_etb),
     paymentAccountInfo: semester.payment_account_info,
     paymentInstructions: semester.payment_instructions,
+    paymentMethods: parsePaymentMethodsAccountInfo(semester.payment_account_info),
     botUsername,
   };
 }
@@ -522,15 +478,15 @@ export async function saveAppPostText(input: {
 
 export async function addAppPostMedia(input: {
   postId: string;
-  kind: "image" | "audio";
-  bucket: "post-images" | "post-audio";
+  kind: "image";
+  bucket: "post-images";
   path: string;
   ref: string;
   caption: string | null;
   position: number;
 }) {
   const user = await requireAppSessionUser();
-  const expectedBucket = input.kind === "image" ? "post-images" : "post-audio";
+  const expectedBucket = "post-images";
   if (
     input.bucket !== expectedBucket ||
     !input.path.startsWith(`${input.bucket}/${user.id}/`) ||

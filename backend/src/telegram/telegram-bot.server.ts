@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isGraduatedAcademicYear } from "@/lib/constants";
 import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import { constantTimeSecretEquals } from "@backend/telegram/secret-verify.server";
 import {
@@ -258,14 +259,45 @@ async function handleStatusCommand(subscriberId: string, chatId: string) {
     return;
   }
 
-  const { data: declaration } = await supabaseAdmin
-    .from("payment_declarations")
-    .select("*")
-    .eq("semester_id", semester.id)
-    .eq("subscriber_id", subscriberId)
-    .maybeSingle();
+  const [{ data: declaration }, { data: subRow }] = await Promise.all([
+    supabaseAdmin
+      .from("payment_declarations")
+      .select("*")
+      .eq("semester_id", semester.id)
+      .eq("subscriber_id", subscriberId)
+      .maybeSingle(),
+    supabaseAdmin
+      .from("telegram_subscribers")
+      .select("profile_id")
+      .eq("id", subscriberId)
+      .maybeSingle(),
+  ]);
+
+  let isGraduated = false;
+  if (subRow?.profile_id) {
+    const { data: prof } = await supabaseAdmin
+      .from("profiles")
+      .select("academic_year")
+      .eq("id", subRow.profile_id)
+      .maybeSingle();
+    isGraduated = isGraduatedAcademicYear(prof?.academic_year);
+  }
 
   const status = declaration?.status ?? "UNPAID";
+  if (isGraduated && status !== "PAID" && status !== "PENDING_VERIFICATION") {
+    await sendTelegramMessage({
+      chatId,
+      text: [
+        `🎓 Status — ${semester.name}`,
+        "",
+        "Academic year: Graduated",
+        "You are excluded from mandatory semester payment reminders.",
+        "If you still wish to support JAG voluntarily, you can use the Donate button on the website.",
+      ].join("\n"),
+    });
+    return;
+  }
+
   const statusLabels: Record<string, string> = {
     UNPAID: "UNPAID — No payment declaration submitted yet",
     PENDING_VERIFICATION: "PENDING_VERIFICATION — Waiting for administrator verification",

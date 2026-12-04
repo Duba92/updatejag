@@ -1,9 +1,7 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { GraduationCap } from "lucide-react";
-import { getMyFollowStatus, toggleFollow } from "@/lib/app.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { translateAcademicYear, useLang } from "@/lib/i18n";
@@ -35,12 +33,10 @@ function Profile() {
   const { id } = Route.useParams();
   const { user } = useAuth();
   const { t, lang } = useLang();
-  const qc = useQueryClient();
-  const navigate = useNavigate();
   const isMe = user?.id === id;
-  const [tab, setTab] = useState<
-    "posts" | "photos" | "audio" | "saved" | "drafts"
-  >("posts");
+  const [tab, setTab] = useState<"posts" | "photos" | "saved" | "drafts">(
+    "posts",
+  );
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ["profile", id],
@@ -55,25 +51,6 @@ function Profile() {
         : null;
     },
   });
-  const { data: counts } = useQuery({
-    queryKey: ["follow-counts", id, user?.id],
-    queryFn: async () => {
-      const [a, b, me] = await Promise.all([
-        supabase
-          .from("follows")
-          .select("*", { count: "exact", head: true })
-          .eq("following_id", id),
-        supabase
-          .from("follows")
-          .select("*", { count: "exact", head: true })
-          .eq("follower_id", id),
-        user
-          ? getMyFollowStatus({ data: { profileId: id } })
-          : Promise.resolve(false),
-      ]);
-      return { followers: a.count ?? 0, following: b.count ?? 0, iFollow: me };
-    },
-  });
   const { data: posts = [] } = useQuery(
     postsQuery({ authorId: id, limit: 100 }),
   );
@@ -84,15 +61,6 @@ function Profile() {
   const { data: drafts = [] } = useQuery({
     ...myDraftsQuery(id),
     enabled: isMe,
-  });
-
-  const follow = useMutation({
-    mutationFn: async () => {
-      if (!user) return navigate({ to: "/auth" });
-      await toggleFollow({ data: { profileId: id } });
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["follow-counts", id] }),
-    onError: (e: Error) => toast.error(e.message),
   });
 
   if (isLoading)
@@ -109,17 +77,14 @@ function Profile() {
   const list =
     tab === "photos"
       ? posts.filter((p) => p.images.length)
-      : tab === "audio"
-        ? posts.filter((p) => p.audio)
-        : tab === "saved"
-          ? saved
-          : tab === "drafts"
-            ? drafts
-            : posts;
+      : tab === "saved"
+        ? saved
+        : tab === "drafts"
+          ? drafts
+          : posts;
   const tabs = [
     { id: "posts", label: t("profile.tab.posts") },
     { id: "photos", label: t("profile.tab.photos") },
-    { id: "audio", label: t("profile.tab.audio") },
     ...(isMe
       ? [
           { id: "saved", label: t("profile.tab.saved") },
@@ -173,24 +138,11 @@ function Profile() {
             <span>
               <b>{posts.length}</b> {t("profile.posts")}
             </span>
-            <span>
-              <b>{counts?.followers ?? 0}</b> {t("profile.followers")}
-            </span>
-            <span>
-              <b>{counts?.following ?? 0}</b> {t("profile.following")}
-            </span>
           </div>
         </div>
-        {isMe ? (
+        {isMe && (
           <Button variant="outline" asChild>
             <Link to="/settings">{t("profile.edit")}</Link>
-          </Button>
-        ) : (
-          <Button
-            variant={counts?.iFollow ? "outline" : "brand"}
-            onClick={() => follow.mutate()}
-          >
-            {counts?.iFollow ? t("profile.followingBtn") : t("profile.follow")}
           </Button>
         )}
       </div>

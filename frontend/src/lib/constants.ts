@@ -28,6 +28,17 @@ export const ACADEMIC_YEARS = [
   "Graduated",
 ] as const;
 
+export function isGraduatedAcademicYear(
+  year: string | null | undefined,
+): boolean {
+  const normalized = year?.trim().toLowerCase();
+  return (
+    normalized === "graduated" ||
+    normalized === "graduate" ||
+    normalized === "alumni"
+  );
+}
+
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const AUDIO_TYPES = [
   "audio/mpeg",

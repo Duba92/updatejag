@@ -58,6 +58,32 @@ export const saveSemesterConfig = createServerFn({ method: "POST" })
     return upsertSemesterConfig(data);
   });
 
+export const savePaymentMethods = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        methods: z
+          .array(
+            z.object({
+              methodName: z.string().trim().min(2).max(80),
+              accountNumber: z.string().trim().min(2).max(120),
+              accountHolder: z.string().trim().max(120).nullable().optional(),
+            }),
+          )
+          .min(1)
+          .max(10),
+        paymentInstructions: z.string().trim().min(5).max(2000),
+        contributionAmountEtb: z.number().positive().max(1_000_000).optional(),
+        semesterId: uuid.optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { savePaymentMethodsConfig } =
+      await import("@backend/telegram/admin.server");
+    return savePaymentMethodsConfig(data);
+  });
+
 export const verifyPayment = createServerFn({ method: "POST" })
   .validator((input) =>
     z
@@ -125,6 +151,26 @@ export const resetMemberPassword = createServerFn({ method: "POST" })
     const { resetMemberPasswordViaTelegram } =
       await import("@backend/telegram/admin.server");
     return resetMemberPasswordViaTelegram(data);
+  });
+
+export const updateMemberAccount = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        targetUserId: uuid,
+        fullName: z.string().trim().min(2).max(80),
+        phone: z.string().trim().max(30).nullable().optional(),
+        university: z.string().trim().max(120),
+        department: z.string().trim().max(120),
+        academicYear: z.string().trim().max(80),
+        newPassword: z.string().trim().max(128).nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { updateMemberAccountByAdmin } =
+      await import("@backend/telegram/admin.server");
+    return updateMemberAccountByAdmin(data);
   });
 
 export const getMyTelegramStatus = createServerFn({ method: "GET" }).handler(

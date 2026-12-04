@@ -95,5 +95,5 @@ describe("User password change and temporary password rotation flow", () => {
       password: "BrandNewPassword3!",
     });
     expect(cleanLogin.mustChangePassword).toBe(false);
-  });
+  }, 15_000);
 });

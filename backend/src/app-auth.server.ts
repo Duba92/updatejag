@@ -152,6 +152,26 @@ function isMissingMustChangeColumnError(
   return code === "42703" || code === "PGRST204" || msg.includes("must_change_password");
 }
 
+function mustChangeFallbackLockKey(userId: string) {
+  return `must_change_pw:${userId}`;
+}
+
+async function hasFallbackMustChangeLock(userId: string): Promise<boolean> {
+  const { data } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .select("lock_key")
+    .eq("lock_key", mustChangeFallbackLockKey(userId))
+    .maybeSingle();
+  return Boolean(data);
+}
+
+async function clearFallbackMustChangeLock(userId: string): Promise<void> {
+  await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .delete()
+    .eq("lock_key", mustChangeFallbackLockKey(userId));
+}
+
 export async function signInAppAccount(input: {
   phone: string;
   password: string;
@@ -163,6 +183,7 @@ export async function signInAppAccount(input: {
     password_hash: string | null;
     must_change_password?: boolean;
   } | null = null;
+  let usedColumnFallback = false;
 
   const primary = await supabaseAdmin
     .from("app_users")
@@ -174,6 +195,7 @@ export async function signInAppAccount(input: {
     if (!isMissingMustChangeColumnError(primary.error)) {
       throw new Error("Sign-in is temporarily unavailable. Please try again.");
     }
+    usedColumnFallback = true;
     const fallback = await supabaseAdmin
       .from("app_users")
       .select("id, phone, password_hash")
@@ -188,6 +210,10 @@ export async function signInAppAccount(input: {
   if (!(await verifyPassword(input.password, account?.password_hash ?? null)) || !account?.phone) {
     throw new Error("That phone number or password isn't correct.");
   }
+
+  const mustChangePassword = usedColumnFallback
+    ? await hasFallbackMustChangeLock(account.id)
+    : Boolean(account.must_change_password) || (await hasFallbackMustChangeLock(account.id));
 
   const { data: profile, error: profileError } = await supabaseAdmin
     .from("profiles")
@@ -208,7 +234,7 @@ export async function signInAppAccount(input: {
     id: account.id,
     phone: account.phone,
     full_name: profile.full_name,
-    mustChangePassword: Boolean(account.must_change_password),
+    mustChangePassword,
   });
 }
 
@@ -256,11 +282,15 @@ export async function getAppSessionUser(): Promise<AppUser | null> {
 
   if (profileError) throw new Error("We couldn't verify your session. Please try again.");
   if (!account?.phone || !profile) return null;
+
+  const mustChangePassword =
+    Boolean(account.must_change_password) || (await hasFallbackMustChangeLock(account.id));
+
   return {
     id: account.id,
     phone: account.phone,
     full_name: profile.full_name,
-    mustChangePassword: Boolean(account.must_change_password),
+    mustChangePassword,
   };
 }
 
@@ -318,6 +348,8 @@ export async function changeMyAppPassword(input: {
       throw new Error("Could not update your password. Please try again.");
     }
   }
+
+  await clearFallbackMustChangeLock(user.id);
 
   // Revoke any other active sessions for this user while preserving the current session
   const currentToken = getCookie(COOKIE_NAME);

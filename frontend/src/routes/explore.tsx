@@ -13,7 +13,6 @@ const TABS = [
   { id: "all", key: "explore.tab.all" },
   { id: "experiences", key: "explore.tab.experiences" },
   { id: "photos", key: "explore.tab.photos" },
-  { id: "audio", key: "explore.tab.audio" },
   { id: "videos", key: "explore.tab.videos" },
 ] as const;
 const SORTS = [
@@ -43,7 +42,7 @@ export const Route = createFileRoute("/explore")({
       {
         name: "description",
         content:
-          "Search and discover student experiences, photos, audio stories and videos on JAG.",
+          "Search and discover student experiences, photos and videos on JAG.",
       },
       { property: "og:title", content: "Explore — JAG" },
       {
@@ -75,7 +74,6 @@ function Explore() {
 
   let list = data ?? [];
   if (s.tab === "photos") list = list.filter((p) => p.images.length);
-  if (s.tab === "audio") list = list.filter((p) => p.audio);
   if (s.tab === "videos") list = list.filter((p) => p.youtube_id);
   if (s.sort === "liked")
     list = [...list].sort((a, b) => b.likeCount - a.likeCount);

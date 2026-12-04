@@ -24,11 +24,7 @@ export async function uploadFile(
   file: File | Blob,
   name: string,
 ) {
-  if (
-    bucket !== "avatars" &&
-    bucket !== "post-images" &&
-    bucket !== "post-audio"
-  ) {
+  if (bucket !== "avatars" && bucket !== "post-images") {
     throw new Error("Unsupported upload destination.");
   }
   const contentType = file.type || "application/octet-stream";

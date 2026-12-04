@@ -14,7 +14,6 @@ import { translateCategory, useLang } from "@/lib/i18n";
 import { authorName, authorSchool, postQuery } from "@/lib/posts";
 import { cleanHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
-import { AudioPlayer } from "@/components/jag/AudioPlayer";
 import { Gallery } from "@/components/jag/Gallery";
 import { YouTubeEmbed } from "@/components/jag/YouTubeEmbed";
 import { Comments } from "@/components/jag/Comments";
@@ -212,15 +211,6 @@ function PostPage() {
         className="prose-jag mt-8 text-[1.05rem]"
         dangerouslySetInnerHTML={{ __html: cleanHtml(post.body) }}
       />
-      {post.audio && (
-        <div className="mt-8">
-          <AudioPlayer
-            src={post.audio.url}
-            title={post.audio_title || "Audio experience"}
-            cover={post.audioCover?.url}
-          />
-        </div>
-      )}
       {post.youtube_id && (
         <div className="mt-8">
           <YouTubeEmbed id={post.youtube_id} title={post.title} />

@@ -233,7 +233,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         {
           name: "description",
           content:
-            "JAG iddoo barattoonni Yuunivarsiitii Haramayaa muuxannoo dhugaa, qajeelfama, suuraa, sagalee fi viidiyoo walif qoodanii wal gargaaran.",
+            "JAG iddoo barattoonni Yuunivarsiitii Haramayaa muuxannoo dhugaa, qajeelfama, suuraa fi viidiyoo walif qoodanii wal gargaaran.",
         },
         {
           property: "og:title",

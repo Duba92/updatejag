@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -9,13 +9,19 @@ import {
   CalendarRange,
   CheckCircle2,
   Clock,
+  Copy,
   CreditCard,
+  Download,
   KeyRound,
   Link2,
   MessageSquare,
+  Pencil,
+  Plus,
   Send,
   ShieldCheck,
+  Trash2,
   Users,
+  Wallet,
   XCircle,
 } from "lucide-react";
 import {
@@ -25,12 +31,16 @@ import {
   resetMemberPassword,
   runOutboxNow,
   runRemindersNow,
+  savePaymentMethods,
   saveSemesterConfig,
   sendTestTelegramMessage,
   syncTelegramWebhook,
+  updateMemberAccount,
   verifyPayment,
 } from "@/lib/admin.functions";
+import { ACADEMIC_YEARS } from "@/lib/constants";
 import { translateAcademicYear, useLang } from "@/lib/i18n";
+import { type PaymentMethodItem } from "@/lib/payment-methods";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,8 +98,10 @@ function AdminDashboardPage() {
   const claimAdmin = useServerFn(claimInitialAdmin);
   const loadDashboard = useServerFn(getAdminDashboard);
   const saveSemester = useServerFn(saveSemesterConfig);
+  const submitPaymentMethods = useServerFn(savePaymentMethods);
   const submitVerification = useServerFn(verifyPayment);
   const submitMemberPasswordReset = useServerFn(resetMemberPassword);
+  const submitMemberUpdate = useServerFn(updateMemberAccount);
   const triggerReminders = useServerFn(runRemindersNow);
   const triggerOutbox = useServerFn(runOutboxNow);
   const triggerSyncWebhook = useServerFn(syncTelegramWebhook);
@@ -114,14 +126,41 @@ function AdminDashboardPage() {
     remindersEnabled: true,
   });
   const [savingSemester, setSavingSemester] = useState(false);
+  const [pmMethods, setPmMethods] = useState<PaymentMethodItem[]>([
+    { methodName: "", accountNumber: "", accountHolder: "" },
+  ]);
+  const [pmInstructions, setPmInstructions] = useState("");
+  const [pmAmount, setPmAmount] = useState("100");
+  const [pmInitialized, setPmInitialized] = useState(false);
+  const [savingPm, setSavingPm] = useState(false);
   const [noteByDeclarationId, setNoteByDeclarationId] = useState<
     Record<string, string>
   >({});
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [memberSearch, setMemberSearch] = useState("");
+  const [memberYearFilter, setMemberYearFilter] = useState<string>("ALL");
+  const [memberPaymentFilter, setMemberPaymentFilter] = useState<
+    "ALL" | "PAID" | "UNPAID" | "PENDING_VERIFICATION" | "GRADUATED"
+  >("ALL");
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [editMemberForm, setEditMemberForm] = useState({
+    fullName: "",
+    phone: "",
+    university: "",
+    department: "",
+    academicYear: "",
+    newPassword: "",
+  });
+  const [savingMemberEdit, setSavingMemberEdit] = useState(false);
   const [tempPwByUserId, setTempPwByUserId] = useState<Record<string, string>>(
     {},
   );
+  const [resetResultByUserId, setResetResultByUserId] = useState<
+    Record<
+      string,
+      { temporaryPassword: string; deliveredViaTelegram: boolean } | null
+    >
+  >({});
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [runningAction, setRunningAction] = useState<
     "reminders" | "outbox" | "webhook" | "test" | null
@@ -137,6 +176,23 @@ function AdminDashboardPage() {
     queryFn: loadDashboard,
     enabled: accessQuery.data?.isAdmin === true,
   });
+
+  useEffect(() => {
+    const dash = dashboardQuery.data;
+    if (!dash || pmInitialized) return;
+    setPmMethods(
+      dash.paymentMethods.length > 0
+        ? dash.paymentMethods.map((m) => ({
+            methodName: m.methodName,
+            accountNumber: m.accountNumber,
+            accountHolder: m.accountHolder ?? "",
+          }))
+        : [{ methodName: "", accountNumber: "", accountHolder: "" }],
+    );
+    setPmInstructions(dash.paymentInstructions || "");
+    setPmAmount(String(dash.paymentContributionAmountEtb || 100));
+    setPmInitialized(true);
+  }, [dashboardQuery.data, pmInitialized]);
 
   if (accessQuery.isLoading) {
     return (
@@ -298,13 +354,71 @@ function AdminDashboardPage() {
         editingSemesterId ? "Semester updated" : "Semester created",
       );
       resetSemesterForm();
+      setPmInitialized(false);
       await qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      await qc.invalidateQueries({ queryKey: ["public-donation-info"] });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to save semester.",
       );
     } finally {
       setSavingSemester(false);
+    }
+  };
+
+  const handleSavePaymentMethods = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const validMethods = pmMethods
+      .map((m) => ({
+        methodName: m.methodName.trim(),
+        accountNumber: m.accountNumber.trim(),
+        accountHolder: m.accountHolder?.trim() || null,
+      }))
+      .filter((m) => m.methodName.length >= 2 && m.accountNumber.length >= 2);
+
+    if (validMethods.length === 0) {
+      return void toast.error(t("admin.pmValidation"));
+    }
+    const cleanInstructions = pmInstructions.trim();
+    if (cleanInstructions.length < 5) {
+      return void toast.error(
+        "Enter payment instructions (at least 5 characters).",
+      );
+    }
+    const parsedAmount = Number(pmAmount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return void toast.error("Enter a valid contribution amount in ETB.");
+    }
+
+    setSavingPm(true);
+    try {
+      const targetSemId = d.activeSemester?.id ?? d.semesters[0]?.id;
+      const saved = await submitPaymentMethods({
+        data: {
+          methods: validMethods,
+          paymentInstructions: cleanInstructions,
+          contributionAmountEtb: parsedAmount,
+          ...(targetSemId ? { semesterId: targetSemId } : {}),
+        },
+      });
+      setPmMethods(
+        saved.paymentMethods.length > 0
+          ? saved.paymentMethods.map((m) => ({
+              methodName: m.methodName,
+              accountNumber: m.accountNumber,
+              accountHolder: m.accountHolder ?? "",
+            }))
+          : [{ methodName: "", accountNumber: "", accountHolder: "" }],
+      );
+      toast.success(t("admin.pmSaved"));
+      await qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      await qc.invalidateQueries({ queryKey: ["public-donation-info"] });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save payment methods.",
+      );
+    } finally {
+      setSavingPm(false);
     }
   };
 
@@ -357,15 +471,119 @@ function AdminDashboardPage() {
     (r) => r.status === "FAILED" || r.status === "BLOCKED",
   ).length;
 
-  const filteredMembers = d.members.filter((m) => {
+  const yearScopedMembers = d.members.filter((m) => {
+    if (memberYearFilter === "ALL") return true;
+    if (memberYearFilter === "Graduated") return m.isGraduated;
+    return (m.academicYear ?? "") === memberYearFilter;
+  });
+
+  const paidYearMembers = yearScopedMembers.filter(
+    (m) => m.paymentStatus === "PAID",
+  );
+  const unpaidYearMembers = yearScopedMembers.filter(
+    (m) =>
+      !m.isGraduated &&
+      (m.paymentStatus === "UNPAID" || m.paymentStatus === "REJECTED"),
+  );
+
+  const filteredMembers = yearScopedMembers.filter((m) => {
+    if (memberPaymentFilter === "PAID" && m.paymentStatus !== "PAID") {
+      return false;
+    }
+    if (
+      memberPaymentFilter === "UNPAID" &&
+      (m.isGraduated ||
+        (m.paymentStatus !== "UNPAID" && m.paymentStatus !== "REJECTED"))
+    ) {
+      return false;
+    }
+    if (
+      memberPaymentFilter === "PENDING_VERIFICATION" &&
+      m.paymentStatus !== "PENDING_VERIFICATION"
+    ) {
+      return false;
+    }
+    if (memberPaymentFilter === "GRADUATED" && !m.isGraduated) {
+      return false;
+    }
+
     const q = memberSearch.trim().toLowerCase();
     if (!q) return true;
     return (
       m.fullName.toLowerCase().includes(q) ||
+      (m.phone ?? "").toLowerCase().includes(q) ||
       (m.department ?? "").toLowerCase().includes(q) ||
+      (m.university ?? "").toLowerCase().includes(q) ||
+      (m.academicYear ?? "").toLowerCase().includes(q) ||
       (m.telegramUsername ?? "").toLowerCase().includes(q)
     );
   });
+
+  const downloadMembersCsv = (rows: typeof d.members, scopeLabel: string) => {
+    if (rows.length === 0) {
+      toast.error(t("admin.membersEmpty"));
+      return;
+    }
+
+    const safeCell = (raw: string | null | undefined, guardFormula = true) => {
+      const cleaned = (raw ?? "").replace(/[\r\n]+/g, " ").trim();
+      const guarded =
+        guardFormula && /^[=+\-@]/.test(cleaned) ? `'${cleaned}` : cleaned;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    };
+
+    const headers = [
+      "Full Name",
+      "Phone",
+      "University",
+      "Department",
+      "Academic Year",
+      "Payment Status",
+      "Semester",
+      "Telegram Username",
+      "Telegram Linked",
+      "Graduated Reminder Exempt",
+    ];
+
+    const lines = [
+      headers.map((h) => safeCell(h, false)).join(","),
+      ...rows.map((m) => {
+        const effectivePayment =
+          m.isGraduated && m.paymentStatus !== "PAID"
+            ? "EXEMPT_GRADUATED"
+            : m.paymentStatus;
+        return [
+          safeCell(m.fullName, true),
+          safeCell(m.phone ?? "", false),
+          safeCell(m.university ?? "", true),
+          safeCell(m.department ?? "", true),
+          safeCell(m.academicYear ?? "", true),
+          safeCell(effectivePayment, false),
+          safeCell(m.paymentSemesterName ?? "", true),
+          safeCell(m.telegramUsername ? `@${m.telegramUsername}` : "", false),
+          safeCell(m.telegramLinked ? "Yes" : "No", false),
+          safeCell(m.isGraduated ? "Yes" : "No", false),
+        ].join(",");
+      }),
+    ];
+
+    const yearSlug =
+      memberYearFilter === "ALL"
+        ? "all-years"
+        : memberYearFilter.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const filename = `jag-${scopeLabel}-${yearSlug}-${d.today}.csv`;
+    const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -458,9 +676,170 @@ function AdminDashboardPage() {
       </div>
 
       {tab === "association" ? (
-        <div className="mt-8 grid gap-8 lg:grid-cols-[400px_1fr]">
-          {/* Left column: Semester Configuration */}
+        <div className="mt-8 grid gap-8 lg:grid-cols-[420px_1fr]">
+          {/* Left column: Payment Methods & Semester Configuration */}
           <div className="space-y-6">
+            <section className="rounded-2xl border bg-card p-6">
+              <div className="flex items-start gap-3">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <Wallet className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold">{t("admin.pmTitle")}</h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t("admin.pmDesc")}
+                  </p>
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleSavePaymentMethods}
+                className="mt-4 space-y-3"
+              >
+                {pmMethods.map((method, idx) => (
+                  <div
+                    key={idx}
+                    className="space-y-2 rounded-xl border bg-background p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-muted-foreground">
+                        #{idx + 1}
+                      </span>
+                      {pmMethods.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPmMethods((cur) =>
+                              cur.filter((_, i) => i !== idx),
+                            )
+                          }
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-destructive hover:underline"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {t("admin.pmRemoveBtn")}
+                        </button>
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor={`pm-name-${idx}`}>
+                        {t("admin.pmMethodName")}
+                      </Label>
+                      <Input
+                        id={`pm-name-${idx}`}
+                        required
+                        value={method.methodName}
+                        onChange={(e) =>
+                          setPmMethods((cur) =>
+                            cur.map((item, i) =>
+                              i === idx
+                                ? { ...item, methodName: e.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. CBE / Telebirr / Coopbank"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`pm-acct-${idx}`}>
+                        {t("admin.pmAccountNumber")}
+                      </Label>
+                      <Input
+                        id={`pm-acct-${idx}`}
+                        required
+                        value={method.accountNumber}
+                        onChange={(e) =>
+                          setPmMethods((cur) =>
+                            cur.map((item, i) =>
+                              i === idx
+                                ? { ...item, accountNumber: e.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. 1000123456789 / 0912345678"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`pm-holder-${idx}`}>
+                        {t("admin.pmAccountHolder")}
+                      </Label>
+                      <Input
+                        id={`pm-holder-${idx}`}
+                        value={method.accountHolder ?? ""}
+                        onChange={(e) =>
+                          setPmMethods((cur) =>
+                            cur.map((item, i) =>
+                              i === idx
+                                ? { ...item, accountHolder: e.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. JAG Students Association"
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                {pmMethods.length < 10 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() =>
+                      setPmMethods((cur) => [
+                        ...cur,
+                        {
+                          methodName: "",
+                          accountNumber: "",
+                          accountHolder: "",
+                        },
+                      ])
+                    }
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t("admin.pmAddBtn").replace(/^\+\s*/, "")}
+                  </Button>
+                )}
+
+                <div>
+                  <Label htmlFor="pm-amount">{t("admin.pmAmount")}</Label>
+                  <Input
+                    id="pm-amount"
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    value={pmAmount}
+                    onChange={(e) => setPmAmount(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="pm-instructions">
+                    {t("admin.pmInstructions")}
+                  </Label>
+                  <Textarea
+                    id="pm-instructions"
+                    rows={3}
+                    required
+                    value={pmInstructions}
+                    onChange={(e) => setPmInstructions(e.target.value)}
+                    placeholder="Transfer your contribution and write your full name in the reference."
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  variant="brand"
+                  className="w-full"
+                  disabled={savingPm}
+                >
+                  {savingPm ? t("admin.pmSaving") : t("admin.pmSaveBtn")}
+                </Button>
+              </form>
+            </section>
+
             <section className="rounded-2xl border bg-card p-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold">
@@ -559,9 +938,10 @@ function AdminDashboardPage() {
                 </div>
                 <div>
                   <Label htmlFor="sem-acct">Payment account information</Label>
-                  <Input
+                  <Textarea
                     id="sem-acct"
                     required
+                    rows={3}
                     value={semesterForm.paymentAccountInfo}
                     onChange={(e) =>
                       setSemesterForm({
@@ -569,7 +949,7 @@ function AdminDashboardPage() {
                         paymentAccountInfo: e.target.value,
                       })
                     }
-                    placeholder="CBE 1000... / Telebirr 09..."
+                    placeholder="• CBE: 1000... (JAG Students Association)"
                   />
                 </div>
                 <div>
@@ -839,137 +1219,525 @@ function AdminDashboardPage() {
             </section>
 
             <section className="rounded-2xl border bg-card p-6">
-              <div className="flex items-start gap-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                  <KeyRound className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold">
-                    {t("admin.pwResetTitle")}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t("admin.pwResetDesc")}
-                  </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                    <Users className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold">
+                      {t("admin.pwResetTitle")} ({filteredMembers.length})
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {t("admin.pwResetDesc")}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-4">
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
                 <Input
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   placeholder={t("admin.pwResetSearch")}
                   className="h-9 text-sm"
                 />
+                <select
+                  aria-label={t("admin.membersFilterYear")}
+                  value={memberYearFilter}
+                  onChange={(e) => setMemberYearFilter(e.target.value)}
+                  className="h-9 rounded-md border bg-background px-3 text-xs font-semibold"
+                >
+                  <option value="ALL">{t("admin.membersAllYears")}</option>
+                  {ACADEMIC_YEARS.map((y) => (
+                    <option key={y} value={y}>
+                      {translateAcademicYear(y, lang)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label={t("admin.membersFilterStatus")}
+                  value={memberPaymentFilter}
+                  onChange={(e) =>
+                    setMemberPaymentFilter(
+                      e.target.value as typeof memberPaymentFilter,
+                    )
+                  }
+                  className="h-9 rounded-md border bg-background px-3 text-xs font-semibold"
+                >
+                  <option value="ALL">{t("admin.membersStatusAll")}</option>
+                  <option value="PAID">{t("admin.membersStatusPaid")}</option>
+                  <option value="UNPAID">
+                    {t("admin.membersStatusUnpaid")}
+                  </option>
+                  <option value="PENDING_VERIFICATION">
+                    {t("admin.membersStatusPending")}
+                  </option>
+                  <option value="GRADUATED">
+                    {t("admin.membersStatusGraduated")}
+                  </option>
+                </select>
               </div>
 
-              <div className="mt-3 max-h-96 space-y-2.5 overflow-y-auto pr-1">
-                {filteredMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    className="rounded-xl border bg-background p-3.5 text-sm"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-bold">{member.fullName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {[
-                            member.department,
-                            member.academicYear
-                              ? translateAcademicYear(member.academicYear, lang)
-                              : null,
-                            member.telegramUsername
-                              ? `@${member.telegramUsername}`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "JAG member"}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {member.mustChangePassword && (
-                          <span className="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                            {t("admin.pwResetPendingBadge")}
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            "rounded-md border px-2 py-0.5 text-[11px] font-bold",
-                            member.telegramLinked && member.telegramActive
-                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                              : "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {member.telegramLinked
-                            ? t("admin.pwResetLinked")
-                            : t("admin.pwResetNotLinked")}
-                        </span>
-                      </div>
-                    </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="brand"
+                  onClick={() =>
+                    downloadMembersCsv(filteredMembers, "filtered-members")
+                  }
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t("admin.membersDownloadFiltered")} ({filteredMembers.length}
+                  )
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    downloadMembersCsv(yearScopedMembers, "all-members")
+                  }
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t("admin.membersDownloadAll")} ({yearScopedMembers.length})
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    downloadMembersCsv(paidYearMembers, "paid-members")
+                  }
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t("admin.membersDownloadPaid")} ({paidYearMembers.length})
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    downloadMembersCsv(unpaidYearMembers, "unpaid-members")
+                  }
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t("admin.membersDownloadUnpaid")} ({unpaidYearMembers.length}
+                  )
+                </Button>
+              </div>
 
-                    {member.telegramLinked && member.telegramActive && (
-                      <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <Input
-                          type="password"
-                          minLength={8}
-                          maxLength={128}
-                          value={tempPwByUserId[member.id] ?? ""}
-                          onChange={(e) =>
-                            setTempPwByUserId({
-                              ...tempPwByUserId,
-                              [member.id]: e.target.value,
-                            })
-                          }
-                          placeholder={t("admin.pwResetTempLabel")}
-                          className="h-8 text-xs"
-                        />
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={resettingUserId === member.id}
-                          onClick={async () => {
-                            const customPw =
-                              tempPwByUserId[member.id]?.trim() || "";
-                            if (customPw && customPw.length < 8) {
-                              toast.error(t("pw.tooShort"));
-                              return;
+              <div className="mt-4 max-h-[34rem] space-y-2.5 overflow-y-auto pr-1">
+                {filteredMembers.length === 0 ? (
+                  <p className="rounded-xl border border-dashed p-6 text-center text-xs text-muted-foreground">
+                    {t("admin.membersEmpty")}
+                  </p>
+                ) : (
+                  filteredMembers.map((member) => {
+                    const isEditing = editingMemberId === member.id;
+                    return (
+                      <div
+                        key={member.id}
+                        className="rounded-xl border bg-background p-3.5 text-sm"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="font-bold">{member.fullName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {[
+                                member.phone,
+                                member.department,
+                                member.academicYear
+                                  ? translateAcademicYear(
+                                      member.academicYear,
+                                      lang,
+                                    )
+                                  : null,
+                                member.university,
+                                member.telegramUsername
+                                  ? `@${member.telegramUsername}`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "JAG member"}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {member.isGraduated &&
+                            member.paymentStatus !== "PAID" ? (
+                              <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-700 dark:text-sky-300">
+                                {t("admin.membersGraduatedExempt")}
+                              </span>
+                            ) : (
+                              <StatusBadge status={member.paymentStatus} />
+                            )}
+                            {member.mustChangePassword && (
+                              <span className="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                                {t("admin.pwResetPendingBadge")}
+                              </span>
+                            )}
+                            <span
+                              className={cn(
+                                "rounded-md border px-2 py-0.5 text-[11px] font-bold",
+                                member.telegramLinked && member.telegramActive
+                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                  : "bg-muted text-muted-foreground",
+                              )}
+                            >
+                              {member.telegramLinked
+                                ? t("admin.pwResetLinked")
+                                : t("admin.pwResetNotLinked")}
+                            </span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 px-2 text-xs"
+                              onClick={() => {
+                                if (isEditing) {
+                                  setEditingMemberId(null);
+                                  return;
+                                }
+                                setEditingMemberId(member.id);
+                                setEditMemberForm({
+                                  fullName: member.fullName,
+                                  phone: member.phone ?? "",
+                                  university: member.university ?? "",
+                                  department: member.department ?? "",
+                                  academicYear: member.academicYear ?? "",
+                                  newPassword: "",
+                                });
+                              }}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              {isEditing
+                                ? t("admin.membersCancelEdit")
+                                : t("admin.membersEditBtn")}
+                            </Button>
+                          </div>
+                        </div>
+
+                        {isEditing && (
+                          <form
+                            className="mt-3 grid gap-2.5 rounded-xl border bg-card p-3 sm:grid-cols-2"
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (
+                                editMemberForm.newPassword.trim() &&
+                                editMemberForm.newPassword.trim().length < 8
+                              ) {
+                                toast.error(t("pw.tooShort"));
+                                return;
+                              }
+                              setSavingMemberEdit(true);
+                              try {
+                                const res = await submitMemberUpdate({
+                                  data: {
+                                    targetUserId: member.id,
+                                    fullName: editMemberForm.fullName.trim(),
+                                    phone: editMemberForm.phone.trim() || null,
+                                    university:
+                                      editMemberForm.university.trim(),
+                                    department:
+                                      editMemberForm.department.trim(),
+                                    academicYear: editMemberForm.academicYear,
+                                    newPassword:
+                                      editMemberForm.newPassword.trim() || null,
+                                  },
+                                });
+                                if (
+                                  res.passwordChanged &&
+                                  res.temporaryPassword
+                                ) {
+                                  setResetResultByUserId((prev) => ({
+                                    ...prev,
+                                    [member.id]: {
+                                      temporaryPassword: res.temporaryPassword!,
+                                      deliveredViaTelegram:
+                                        res.deliveredViaTelegram,
+                                    },
+                                  }));
+                                }
+                                toast.success(t("admin.membersUpdated"));
+                                setEditingMemberId(null);
+                                await qc.invalidateQueries({
+                                  queryKey: ["admin-dashboard"],
+                                });
+                              } catch (err) {
+                                toast.error(
+                                  err instanceof Error
+                                    ? err.message
+                                    : "Could not update member account.",
+                                );
+                              } finally {
+                                setSavingMemberEdit(false);
+                              }
+                            }}
+                          >
+                            <div>
+                              <Label htmlFor={`edit-name-${member.id}`}>
+                                {t("admin.membersFullName")}
+                              </Label>
+                              <Input
+                                id={`edit-name-${member.id}`}
+                                required
+                                minLength={2}
+                                maxLength={80}
+                                value={editMemberForm.fullName}
+                                onChange={(e) =>
+                                  setEditMemberForm({
+                                    ...editMemberForm,
+                                    fullName: e.target.value,
+                                  })
+                                }
+                                className="h-8 text-xs"
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor={`edit-phone-${member.id}`}>
+                                {t("admin.membersPhone")}
+                              </Label>
+                              <Input
+                                id={`edit-phone-${member.id}`}
+                                value={editMemberForm.phone}
+                                onChange={(e) =>
+                                  setEditMemberForm({
+                                    ...editMemberForm,
+                                    phone: e.target.value,
+                                  })
+                                }
+                                placeholder="+2519..."
+                                className="h-8 text-xs"
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor={`edit-univ-${member.id}`}>
+                                {t("admin.membersUniversity")}
+                              </Label>
+                              <Input
+                                id={`edit-univ-${member.id}`}
+                                value={editMemberForm.university}
+                                onChange={(e) =>
+                                  setEditMemberForm({
+                                    ...editMemberForm,
+                                    university: e.target.value,
+                                  })
+                                }
+                                className="h-8 text-xs"
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor={`edit-dept-${member.id}`}>
+                                {t("admin.membersDepartment")}
+                              </Label>
+                              <Input
+                                id={`edit-dept-${member.id}`}
+                                value={editMemberForm.department}
+                                onChange={(e) =>
+                                  setEditMemberForm({
+                                    ...editMemberForm,
+                                    department: e.target.value,
+                                  })
+                                }
+                                className="h-8 text-xs"
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor={`edit-year-${member.id}`}>
+                                {t("admin.membersYear")}
+                              </Label>
+                              <select
+                                id={`edit-year-${member.id}`}
+                                value={editMemberForm.academicYear}
+                                onChange={(e) =>
+                                  setEditMemberForm({
+                                    ...editMemberForm,
+                                    academicYear: e.target.value,
+                                  })
+                                }
+                                className="h-8 w-full rounded-md border bg-background px-2 text-xs"
+                              >
+                                <option value="">
+                                  {t("settings.selectYear")}
+                                </option>
+                                {ACADEMIC_YEARS.map((y) => (
+                                  <option key={y} value={y}>
+                                    {translateAcademicYear(y, lang)}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <Label htmlFor={`edit-pw-${member.id}`}>
+                                {t("admin.membersNewPasswordOpt")}
+                              </Label>
+                              <Input
+                                id={`edit-pw-${member.id}`}
+                                type="password"
+                                minLength={8}
+                                maxLength={128}
+                                value={editMemberForm.newPassword}
+                                onChange={(e) =>
+                                  setEditMemberForm({
+                                    ...editMemberForm,
+                                    newPassword: e.target.value,
+                                  })
+                                }
+                                className="h-8 text-xs"
+                              />
+                            </div>
+                            <div className="flex justify-end gap-2 sm:col-span-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setEditingMemberId(null)}
+                              >
+                                {t("admin.membersCancelEdit")}
+                              </Button>
+                              <Button
+                                type="submit"
+                                size="sm"
+                                variant="brand"
+                                disabled={savingMemberEdit}
+                              >
+                                {savingMemberEdit
+                                  ? t("admin.membersSavingEdit")
+                                  : t("admin.membersSaveEdit")}
+                              </Button>
+                            </div>
+                          </form>
+                        )}
+
+                        <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                          <Input
+                            type="password"
+                            minLength={8}
+                            maxLength={128}
+                            value={tempPwByUserId[member.id] ?? ""}
+                            onChange={(e) =>
+                              setTempPwByUserId({
+                                ...tempPwByUserId,
+                                [member.id]: e.target.value,
+                              })
                             }
-                            setResettingUserId(member.id);
-                            try {
-                              await submitMemberPasswordReset({
-                                data: {
-                                  targetUserId: member.id,
-                                  temporaryPassword: customPw || undefined,
-                                },
-                              });
-                              setTempPwByUserId((prev) => ({
-                                ...prev,
-                                [member.id]: "",
-                              }));
-                              toast.success(t("admin.pwResetSent"));
-                              await qc.invalidateQueries({
-                                queryKey: ["admin-dashboard"],
-                              });
-                            } catch (err) {
-                              toast.error(
-                                err instanceof Error
-                                  ? err.message
-                                  : "Could not reset member password.",
-                              );
-                            } finally {
-                              setResettingUserId(null);
-                            }
-                          }}
-                        >
-                          <KeyRound className="h-3.5 w-3.5" />
-                          {resettingUserId === member.id
-                            ? t("admin.pwResetSending")
-                            : t("admin.pwResetSendBtn")}
-                        </Button>
+                            placeholder={t("admin.pwResetTempLabel")}
+                            className="h-8 text-xs"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={resettingUserId === member.id}
+                            onClick={async () => {
+                              const customPw =
+                                tempPwByUserId[member.id]?.trim() || "";
+                              if (customPw && customPw.length < 8) {
+                                toast.error(t("pw.tooShort"));
+                                return;
+                              }
+                              setResettingUserId(member.id);
+                              try {
+                                const res = await submitMemberPasswordReset({
+                                  data: {
+                                    targetUserId: member.id,
+                                    temporaryPassword: customPw || undefined,
+                                  },
+                                });
+                                setTempPwByUserId((prev) => ({
+                                  ...prev,
+                                  [member.id]: "",
+                                }));
+                                setResetResultByUserId((prev) => ({
+                                  ...prev,
+                                  [member.id]: {
+                                    temporaryPassword: res.temporaryPassword,
+                                    deliveredViaTelegram:
+                                      res.deliveredViaTelegram,
+                                  },
+                                }));
+                                toast.success(
+                                  res.deliveredViaTelegram
+                                    ? t("admin.pwResetSent")
+                                    : t("admin.pwResetManualDone"),
+                                );
+                                await qc.invalidateQueries({
+                                  queryKey: ["admin-dashboard"],
+                                });
+                              } catch (err) {
+                                toast.error(
+                                  err instanceof Error
+                                    ? err.message
+                                    : "Could not reset member password.",
+                                );
+                              } finally {
+                                setResettingUserId(null);
+                              }
+                            }}
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                            {resettingUserId === member.id
+                              ? t("admin.pwResetSending")
+                              : member.telegramLinked && member.telegramActive
+                                ? t("admin.pwResetSendBtn")
+                                : t("admin.pwResetSetBtn")}
+                          </Button>
+                        </div>
+
+                        {resetResultByUserId[member.id] && (
+                          <div className="mt-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-bold text-emerald-800 dark:text-emerald-300">
+                                {t("admin.pwResetCreatedBoxTitle")}
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await navigator.clipboard.writeText(
+                                      resetResultByUserId[member.id]
+                                        ?.temporaryPassword ?? "",
+                                    );
+                                    toast.success(t("admin.pwResetCopiedPw"));
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded border border-emerald-600/30 bg-background px-2 py-0.5 font-semibold hover:bg-secondary"
+                                >
+                                  <Copy className="h-3 w-3" />
+                                  {t("admin.pwResetCopyPw")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setResetResultByUserId((prev) => ({
+                                      ...prev,
+                                      [member.id]: null,
+                                    }))
+                                  }
+                                  className="text-muted-foreground hover:text-foreground"
+                                >
+                                  {t("admin.pwResetDismiss")}
+                                </button>
+                              </div>
+                            </div>
+                            <p className="mt-1.5 select-all font-mono text-sm font-bold text-foreground">
+                              {
+                                resetResultByUserId[member.id]
+                                  ?.temporaryPassword
+                              }
+                            </p>
+                            <p className="mt-1 text-muted-foreground">
+                              {resetResultByUserId[member.id]
+                                ?.deliveredViaTelegram
+                                ? t("admin.pwResetViaBotNote")
+                                : t("admin.pwResetDirectNote")}
+                            </p>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                ))}
+                    );
+                  })
+                )}
               </div>
             </section>
           </div>
@@ -1170,7 +1938,7 @@ function AdminDashboardPage() {
                       data: { bypassFrequencyCheck: false },
                     });
                     toast.success(
-                      `Sent ${res.sentCount} reminder(s), skipped ${res.skippedPaidOrPending} paid/pending.`,
+                      `Sent ${res.sentCount} reminder(s), skipped ${res.skippedPaidOrPending} paid/pending, ${res.skippedGraduated} graduated.`,
                     );
                     await qc.invalidateQueries({
                       queryKey: ["admin-dashboard"],

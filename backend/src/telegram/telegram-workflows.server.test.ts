@@ -28,8 +28,10 @@ import {
   getAdminAccessStatus,
   getAdminDashboardData,
   resetMemberPasswordViaTelegram,
+  savePaymentMethodsConfig,
   sendAdminTestTelegramMessage,
   syncAdminTelegramWebhook,
+  updateMemberAccountByAdmin,
   upsertSemesterConfig,
   verifyPaymentDeclaration,
 } from "@backend/telegram/admin.server";
@@ -639,6 +641,13 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
         contributionAmountEtb: 150,
         paymentAccountInfo: "CBE 1000987654321",
         paymentInstructions: "Transfer to JAG CBE and keep receipt.",
+        paymentMethods: [
+          {
+            methodName: "Account",
+            accountNumber: "CBE 1000987654321",
+            accountHolder: null,
+          },
+        ],
         botUsername: "jag_assoc_bot",
       });
     } finally {
@@ -691,6 +700,8 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
       temporaryPassword: "TempResetPass99",
     });
     expect(res.ok).toBe(true);
+    expect(res.deliveredViaTelegram).toBe(true);
+    expect(res.temporaryPassword).toBe("TempResetPass99");
     expect(sentMessages).toHaveLength(1);
     expect(sentMessages[0]?.chatId).toBe("666001");
     expect(sentMessages[0]?.text).toContain("TempResetPass99");
@@ -702,5 +713,222 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
       .eq("id", MEMBER_USER.id)
       .single();
     expect(userRow.must_change_password).toBe(true);
+  });
+
+  it("allows admin to reset password for unlinked members and configure multiple payment methods for Donate & Telegram reminders", async () => {
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+
+    // Unlinked member password reset succeeds without Telegram and returns temp password
+    const resetRes = await resetMemberPasswordViaTelegram({
+      targetUserId: MEMBER_USER.id,
+      temporaryPassword: "UnlinkedReset88",
+    });
+    expect(resetRes.ok).toBe(true);
+    expect(resetRes.deliveredViaTelegram).toBe(false);
+    expect(resetRes.temporaryPassword).toBe("UnlinkedReset88");
+    expect(sentMessages).toHaveLength(0);
+
+    // Save multiple payment methods even before a semester was explicitly created
+    const pmSaved = await savePaymentMethodsConfig({
+      methods: [
+        {
+          methodName: "CBE",
+          accountNumber: "1000112233445",
+          accountHolder: "JAG Association",
+        },
+        {
+          methodName: "Telebirr",
+          accountNumber: "0911223344",
+          accountHolder: null,
+        },
+      ],
+      paymentInstructions: "Pay and tap I Paid in the Telegram bot.",
+      contributionAmountEtb: 200,
+    });
+    expect(pmSaved.paymentMethods).toHaveLength(2);
+
+    const donation = await getPublicAppDonationInfo();
+    expect(donation?.contributionAmountEtb).toBe(200);
+    expect(donation?.paymentMethods).toEqual([
+      {
+        methodName: "CBE",
+        accountNumber: "1000112233445",
+        accountHolder: "JAG Association",
+      },
+      {
+        methodName: "Telebirr",
+        accountNumber: "0911223344",
+        accountHolder: null,
+      },
+    ]);
+
+    const dashboard = await getAdminDashboardData();
+    expect(dashboard.paymentMethods).toHaveLength(2);
+    expect(dashboard.paymentContributionAmountEtb).toBe(200);
+  });
+
+  it("excludes graduated members from semester reminders and unpaid tracking, and shows exemption on /status", async () => {
+    const GRAD_USER = { id: "00000000-0000-4000-8000-000000000103", phone: "+251911000103" };
+
+    // Link graduated member (profiles seed has author3 academic_year: "Graduate")
+    await handleTelegramWebhookUpdate({
+      update_id: 5001,
+      message: {
+        message_id: 1,
+        from: { id: 910001, first_name: "Bonsa", username: "bonsa_grad" },
+        chat: { id: 910001, type: "private" },
+        text: "/start",
+      },
+    });
+    mockGetSessionUser.mockResolvedValue(GRAD_USER);
+    const gradLink = await createMyTelegramLinkToken();
+    await handleTelegramWebhookUpdate({
+      update_id: 5002,
+      message: {
+        message_id: 2,
+        from: { id: 910001, first_name: "Bonsa", username: "bonsa_grad" },
+        chat: { id: 910001, type: "private" },
+        text: `/link ${gradLink.token}`,
+      },
+    });
+
+    // Link active student member (author2 academic_year: "3rd year")
+    await handleTelegramWebhookUpdate({
+      update_id: 5003,
+      message: {
+        message_id: 3,
+        from: { id: 910002, first_name: "Chaltu", username: "chaltu_active" },
+        chat: { id: 910002, type: "private" },
+        text: "/start",
+      },
+    });
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    const activeLink = await createMyTelegramLinkToken();
+    await handleTelegramWebhookUpdate({
+      update_id: 5004,
+      message: {
+        message_id: 4,
+        from: { id: 910002, first_name: "Chaltu", username: "chaltu_active" },
+        chat: { id: 910002, type: "private" },
+        text: `/link ${activeLink.token}`,
+      },
+    });
+
+    // Update author3 academic_year to exact "Graduated"
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+    await updateMemberAccountByAdmin({
+      targetUserId: GRAD_USER.id,
+      fullName: "Bonsa Gemechu",
+      phone: GRAD_USER.phone,
+      university: "Haramaya University",
+      department: "Agricultural Economics",
+      academicYear: "Graduated",
+      newPassword: "",
+    });
+
+    const today = getAddisAbabaTodayDate();
+    const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    await upsertSemesterConfig({
+      name: "Active Sem 2026 Grad Test",
+      startDate: today,
+      endDate: tomorrow,
+      contributionAmountEtb: 150,
+      paymentInstructions: "Transfer to CBE",
+      paymentAccountInfo: "CBE 1000",
+      reminderFrequencyHours: 24,
+      remindersEnabled: true,
+    });
+
+    sentMessages = [];
+    const remResult = await runSemesterFeeReminders();
+    expect(remResult.skippedGraduated).toBe(1);
+    expect(remResult.sentCount).toBe(1);
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.chatId).toBe("910002");
+
+    // Dashboard unpaidMembers excludes graduated subscriber
+    const dashboard = await getAdminDashboardData();
+    expect(dashboard.unpaidMembers.some((u) => u.profile_id === GRAD_USER.id)).toBe(false);
+    expect(dashboard.unpaidMembers.some((u) => u.profile_id === MEMBER_USER.id)).toBe(true);
+    const gradMember = dashboard.members.find((m) => m.id === GRAD_USER.id);
+    expect(gradMember?.isGraduated).toBe(true);
+    expect(gradMember?.phone).toBe("+251911000103");
+    expect(gradMember?.paymentStatus).toBe("UNPAID");
+
+    // /status for graduated unpaid member mentions graduated exemption
+    sentMessages = [];
+    await handleTelegramWebhookUpdate({
+      update_id: 5005,
+      message: {
+        message_id: 5,
+        from: { id: 910001, first_name: "Bonsa", username: "bonsa_grad" },
+        chat: { id: 910001, type: "private" },
+        text: "/status",
+      },
+    });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text).toContain("excluded from mandatory semester payment reminders");
+  });
+
+  it("allows admin to edit member profile, phone, and optional password, and rejects non-admins and duplicate phones", async () => {
+    // Non-admin is rejected
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    await expect(
+      updateMemberAccountByAdmin({
+        targetUserId: MEMBER_USER.id,
+        fullName: "Chaltu Updated",
+        phone: "+251911000999",
+        university: "Haramaya University",
+        department: "Medicine",
+        academicYear: "4th year",
+        newPassword: "",
+      }),
+    ).rejects.toThrow(/Administrator privileges/);
+
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+
+    // Reject duplicate phone already belonging to ADMIN_USER
+    await expect(
+      updateMemberAccountByAdmin({
+        targetUserId: MEMBER_USER.id,
+        fullName: "Chaltu Updated",
+        phone: ADMIN_USER.phone,
+        university: "Haramaya University",
+        department: "Medicine",
+        academicYear: "4th year",
+        newPassword: "",
+      }),
+    ).rejects.toThrow(/already used by another account/);
+
+    // Valid edit including newPassword
+    const editRes = await updateMemberAccountByAdmin({
+      targetUserId: MEMBER_USER.id,
+      fullName: "Chaltu Bekele Revised",
+      phone: "0922334455",
+      university: "Haramaya University",
+      department: "Public Health",
+      academicYear: "5th year",
+      newPassword: "EditedPass2026",
+    });
+    expect(editRes.ok).toBe(true);
+    expect(editRes.passwordChanged).toBe(true);
+    expect(editRes.temporaryPassword).toBe("EditedPass2026");
+
+    const { data: updatedUser } = await supabaseAdmin
+      .from("app_users")
+      .select("phone, must_change_password")
+      .eq("id", MEMBER_USER.id)
+      .single();
+    expect(updatedUser.phone).toBe("+251922334455");
+    expect(updatedUser.must_change_password).toBe(true);
+
+    const { data: updatedProfile } = await supabaseAdmin
+      .from("profiles")
+      .select("full_name, department, academic_year")
+      .eq("id", MEMBER_USER.id)
+      .single();
+    expect(updatedProfile.full_name).toBe("Chaltu Bekele Revised");
+    expect(updatedProfile.department).toBe("Public Health");
+    expect(updatedProfile.academic_year).toBe("5th year");
   });
 });

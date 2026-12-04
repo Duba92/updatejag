@@ -23,7 +23,6 @@ export type Post = {
   status: string;
   youtube_id: string | null;
   youtube_url: string | null;
-  audio_title: string | null;
   featured: boolean;
   view_count: number;
   created_at: string;
@@ -35,8 +34,6 @@ export type Post = {
     university: string | null;
   } | null;
   images: Media[];
-  audio: Media | null;
-  audioCover: Media | null;
   likeCount: number;
   commentCount: number;
 };
@@ -57,8 +54,6 @@ export async function hydratePost(row: any): Promise<Post> {
       ? { ...row.author, avatar: await resolveMediaUrl(row.author.avatar_url) }
       : null,
     images: media.filter((m) => m.kind === "image"),
-    audio: media.find((m) => m.kind === "audio") ?? null,
-    audioCover: media.find((m) => m.kind === "audio_cover") ?? null,
     likeCount: row.likes?.[0]?.count ?? 0,
     commentCount: row.comments?.[0]?.count ?? 0,
   };

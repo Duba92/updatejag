@@ -39,7 +39,6 @@ function Notifications() {
     if (type === "like") return t("notifications.like");
     if (type === "comment") return t("notifications.comment");
     if (type === "reply") return t("notifications.reply");
-    if (type === "follow") return t("notifications.follow");
     return type;
   };
 
