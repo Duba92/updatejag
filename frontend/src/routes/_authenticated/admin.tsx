@@ -780,11 +780,12 @@ function AdminDashboardPage() {
                     <span className="block text-sm font-bold">
                       {t("admin.pmTitle")}
                     </span>
-                    <span className="block text-xs font-normal text-muted-foreground">
-                      {d.paymentMethods.length > 0
-                        ? `${d.paymentMethods.length} account${d.paymentMethods.length === 1 ? "" : "s"} registered`
-                        : t("admin.pmDesc")}
-                    </span>
+                    {d.paymentMethods.length > 0 && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {d.paymentMethods.length} account
+                        {d.paymentMethods.length === 1 ? "" : "s"} registered
+                      </span>
+                    )}
                   </span>
                 </span>
                 {pmOpen ? (

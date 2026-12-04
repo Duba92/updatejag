@@ -137,9 +137,6 @@ function About() {
             alt={t("about.portraitAlt")}
             className="h-auto w-full rounded-xl object-contain"
           />
-          <figcaption className="px-2 pb-1.5 pt-2.5 text-center text-xs font-medium leading-snug text-muted-foreground">
-            {t("about.portraitCaption")}
-          </figcaption>
         </figure>
       </header>
 

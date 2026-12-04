@@ -720,10 +720,6 @@ const dict = {
     om: "Suuraa yaadannoo Kumaalaa Jaatanii Alii Tandhuu (Shaalaqaa)",
     en: "Commemorative portrait of Major (Shaalaqaa) Jatani Ali Tandhu",
   },
-  "about.portraitCaption": {
-    om: "Kumaalaa Jaatanii Alii Tandhuu (Shaalaqaa) — Abbaa mul'ata barnootaa fi fakkeenya miseensota JAG.",
-    en: "Major (Shaalaqaa) Jatani Ali Tandhu — Education champion and role model for JAG members.",
-  },
   "about.privacy": {
     om: "Iccitii & seera (Privacy & Terms)",
     en: "Privacy & terms",
@@ -813,10 +809,6 @@ const dict = {
   "admin.pmTitle": {
     om: "Karaalee Kaffaltii",
     en: "Payment Methods",
-  },
-  "admin.pmDesc": {
-    om: "Baankotaa fi lakkoofsa herregaa waldaannaa asitti ilaali, gulaali ykn dabali.",
-    en: "View, edit, or add official association bank and mobile-money accounts.",
   },
   "admin.pmMethodName": {
     om: "Maqaa baankii / karaa",
