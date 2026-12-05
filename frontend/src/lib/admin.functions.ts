@@ -209,3 +209,32 @@ export const unlinkTelegramAccount = createServerFn({ method: "POST" }).handler(
     return unlinkMyTelegram();
   },
 );
+
+export const recordWithdrawal = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        amountEtb: z.number().positive().max(10_000_000),
+        reason: z.string().trim().min(2).max(240),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { recordAssociationWithdrawal } =
+      await import("@backend/telegram/admin.server");
+    return recordAssociationWithdrawal(data);
+  });
+
+export const deleteWithdrawal = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        withdrawalId: uuid,
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { deleteAssociationWithdrawal } =
+      await import("@backend/telegram/admin.server");
+    return deleteAssociationWithdrawal(data);
+  });

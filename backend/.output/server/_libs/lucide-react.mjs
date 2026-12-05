@@ -115,6 +115,26 @@ var createLucideIcon = (iconName, iconNode) => {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ArrowDownToLine = createLucideIcon("arrow-down-to-line", [
+	["path", {
+		d: "M12 17V3",
+		key: "1cwfxf"
+	}],
+	["path", {
+		d: "m6 11 6 6 6-6",
+		key: "12ii2o"
+	}],
+	["path", {
+		d: "M19 21H5",
+		key: "150jfl"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ArrowRight = createLucideIcon("arrow-right", [["path", {
 	d: "M5 12h14",
 	key: "1ays0h"
@@ -435,21 +455,6 @@ var Circle = createLucideIcon("circle", [["circle", {
 	cy: "12",
 	r: "10",
 	key: "1mglay"
-}]]);
-/**
-* @license lucide-react v0.575.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Clock = createLucideIcon("clock", [["circle", {
-	cx: "12",
-	cy: "12",
-	r: "10",
-	key: "1mglay"
-}], ["path", {
-	d: "M12 6v6l4 2",
-	key: "mmk7yg"
 }]]);
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -1313,4 +1318,4 @@ var Youtube = createLucideIcon("youtube", [["path", {
 	key: "1jp15x"
 }]]);
 //#endregion
-export { ChevronRight as $, KeyRound as A, EyeOff as B, LogOut as C, ListOrdered as D, List as E, Heart as F, Compass as G, Download as H, HeartHandshake as I, CircleX as J, Clock as K, Heading2 as L, Image as M, ImagePlus as N, Link2 as O, House as P, ChevronUp as Q, GraduationCap as R, MessageCircle as S, LoaderCircle as T, CreditCard as U, ExternalLink as V, Copy as W, CircleCheck as X, CirclePlay as Y, CircleAlert as Z, Plus as _, User as a, Building2 as at, PenLine as b, Trash2 as c, Bold as ct, ShieldCheck as d, Award as dt, ChevronLeft as et, Share2 as f, ArrowRight as ft, Quote as g, Search as h, Users as i, CalendarRange as it, Italic as j, Landmark as k, SquarePen as l, Bell as lt, Send as m, X as n, Check as nt, Unlink as o, Bookmark as ot, Settings as p, Circle as q, Wallet as r, Camera as rt, TriangleAlert as s, BookOpen as st, Youtube as t, ChevronDown as tt, Sprout as u, BellRing as ut, Play as v, Lock as w, MessageSquare as x, Pencil as y, Eye as z };
+export { ChevronLeft as $, KeyRound as A, EyeOff as B, LogOut as C, ListOrdered as D, List as E, Heart as F, Compass as G, Download as H, HeartHandshake as I, CirclePlay as J, Circle as K, Heading2 as L, Image as M, ImagePlus as N, Link2 as O, House as P, ChevronRight as Q, GraduationCap as R, MessageCircle as S, LoaderCircle as T, CreditCard as U, ExternalLink as V, Copy as W, CircleAlert as X, CircleCheck as Y, ChevronUp as Z, Plus as _, User as a, Bookmark as at, PenLine as b, Trash2 as c, Bell as ct, ShieldCheck as d, ArrowRight as dt, ChevronDown as et, Share2 as f, ArrowDownToLine as ft, Quote as g, Search as h, Users as i, Building2 as it, Italic as j, Landmark as k, SquarePen as l, BellRing as lt, Send as m, X as n, Camera as nt, Unlink as o, BookOpen as ot, Settings as p, CircleX as q, Wallet as r, CalendarRange as rt, TriangleAlert as s, Bold as st, Youtube as t, Check as tt, Sprout as u, Award as ut, Play as v, Lock as w, MessageSquare as x, Pencil as y, Eye as z };

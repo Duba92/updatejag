@@ -29,6 +29,46 @@ import {
 
 const INITIAL_ADMIN_LOCK_KEY = "initial_admin";
 const MUST_CHANGE_LOCK_PREFIX = "must_change_pw:";
+const WITHDRAWAL_LOCK_PREFIX = "withdrawal:";
+
+export type AssociationWithdrawal = {
+  id: string;
+  amountEtb: number;
+  reason: string;
+  adminName: string;
+  createdAt: string;
+};
+
+function parseWithdrawalLockRow(
+  row: { lock_key: string; completed_by: string | null; completed_at: string },
+  profileById: Map<string, { full_name: string }>,
+): AssociationWithdrawal | null {
+  if (!row.lock_key.startsWith(WITHDRAWAL_LOCK_PREFIX)) return null;
+  try {
+    const parsed = JSON.parse(row.lock_key.slice(WITHDRAWAL_LOCK_PREFIX.length)) as {
+      id?: unknown;
+      amountEtb?: unknown;
+      reason?: unknown;
+    };
+    const id = typeof parsed.id === "string" ? parsed.id.trim() : "";
+    const amountEtb = Number(parsed.amountEtb);
+    const reason = typeof parsed.reason === "string" ? parsed.reason.trim() : "";
+    if (!id || !Number.isFinite(amountEtb) || amountEtb <= 0 || !reason) {
+      return null;
+    }
+    return {
+      id,
+      amountEtb: Math.round(amountEtb * 100) / 100,
+      reason,
+      adminName: row.completed_by
+        ? (profileById.get(row.completed_by)?.full_name ?? "Admin")
+        : "Admin",
+      createdAt: row.completed_at,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function isMissingRelationError(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
@@ -494,7 +534,7 @@ export async function getAdminDashboardData() {
 
   const [appUsersRes, lockRes, rolesRes] = await Promise.all([
     supabaseAdmin.from("app_users").select("id, phone, must_change_password"),
-    supabaseAdmin.from("system_bootstrap_locks").select("lock_key"),
+    supabaseAdmin.from("system_bootstrap_locks").select("lock_key, completed_by, completed_at"),
     supabaseAdmin.from("user_roles").select("user_id, role"),
   ]);
 
@@ -515,14 +555,20 @@ export async function getAdminDashboardData() {
     }
   }
 
+  const profileMapForLocks = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
+  const withdrawals: AssociationWithdrawal[] = [];
   if (!lockRes.error && lockRes.data) {
     for (const lock of lockRes.data) {
       if (lock.lock_key.startsWith(MUST_CHANGE_LOCK_PREFIX)) {
         const uid = lock.lock_key.slice(MUST_CHANGE_LOCK_PREFIX.length);
         if (uid) mustChangeByUserId.set(uid, true);
+      } else if (lock.lock_key.startsWith(WITHDRAWAL_LOCK_PREFIX)) {
+        const parsed = parseWithdrawalLockRow(lock, profileMapForLocks);
+        if (parsed) withdrawals.push(parsed);
       }
     }
   }
+  withdrawals.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   if (semestersRes.error) throw new Error(semestersRes.error.message);
   if (subscribersRes.error) throw new Error(subscribersRes.error.message);
@@ -667,6 +713,16 @@ export async function getAdminDashboardData() {
     })
     .sort((a, b) => a.fullName.localeCompare(b.fullName));
 
+  const totalPaidEtb =
+    Math.round(
+      (declarationsRes.data ?? [])
+        .filter((decl) => decl.status === "PAID")
+        .reduce((sum, decl) => sum + (Number(decl.amount_etb) || 0), 0) * 100,
+    ) / 100;
+  const totalWithdrawnEtb =
+    Math.round(withdrawals.reduce((sum, w) => sum + w.amountEtb, 0) * 100) / 100;
+  const balanceEtb = Math.round((totalPaidEtb - totalWithdrawnEtb) * 100) / 100;
+
   return {
     today,
     botUsername,
@@ -683,6 +739,10 @@ export async function getAdminDashboardData() {
     paymentContributionAmountEtb: paymentSourceSemester
       ? Number(paymentSourceSemester.contribution_amount_etb)
       : 100,
+    totalPaidEtb,
+    totalWithdrawnEtb,
+    balanceEtb,
+    withdrawals,
     subscribers: enrichedSubscribers,
     members,
     declarations: enrichedDeclarations,
@@ -707,6 +767,104 @@ export async function getAdminDashboardData() {
     })),
     postDeliveries: postDeliveriesRes.data ?? [],
   };
+}
+
+export async function recordAssociationWithdrawal(input: { amountEtb: number; reason: string }) {
+  const admin = await requireAppAdminUser();
+
+  const cleanAmount = Math.round(Number(input.amountEtb) * 100) / 100;
+  if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+    throw new Error("Enter a valid withdrawal amount in ETB.");
+  }
+
+  const cleanReason = input.reason.trim();
+  if (cleanReason.length < 2) {
+    throw new Error("Enter a withdrawal reason.");
+  }
+
+  const [{ data: paidRows, error: paidErr }, { data: lockRows, error: lockErr }] =
+    await Promise.all([
+      supabaseAdmin.from("payment_declarations").select("amount_etb").eq("status", "PAID"),
+      supabaseAdmin.from("system_bootstrap_locks").select("lock_key, completed_by, completed_at"),
+    ]);
+
+  if (paidErr) throw new Error(paidErr.message);
+  if (lockErr && !isMissingRelationError(lockErr)) {
+    throw new Error(lockErr.message);
+  }
+
+  const totalPaidEtb = (paidRows ?? []).reduce((sum, r) => sum + (Number(r.amount_etb) || 0), 0);
+  const emptyMap = new Map<string, { full_name: string }>();
+  const totalWithdrawnEtb = (lockRows ?? []).reduce((sum, r) => {
+    const parsed = parseWithdrawalLockRow(r, emptyMap);
+    return sum + (parsed ? parsed.amountEtb : 0);
+  }, 0);
+  const availableBalance = Math.round((totalPaidEtb - totalWithdrawnEtb) * 100) / 100;
+
+  if (cleanAmount > availableBalance + 0.0001) {
+    throw new Error(
+      `Withdrawal amount exceeds available balance (${availableBalance.toLocaleString()} ETB).`,
+    );
+  }
+
+  const id = randomBytes(16)
+    .toString("hex")
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+  const now = new Date().toISOString();
+  const lockKey = `${WITHDRAWAL_LOCK_PREFIX}${JSON.stringify({
+    id,
+    amountEtb: cleanAmount,
+    reason: cleanReason.slice(0, 240),
+  })}`;
+
+  const { error: insertErr } = await supabaseAdmin.from("system_bootstrap_locks").insert({
+    lock_key: lockKey,
+    completed_by: admin.id,
+    completed_at: now,
+  });
+
+  if (insertErr) {
+    throw new Error("Could not record withdrawal. Please try again.");
+  }
+
+  return {
+    ok: true,
+    id,
+    amountEtb: cleanAmount,
+    reason: cleanReason.slice(0, 240),
+    createdAt: now,
+  };
+}
+
+export async function deleteAssociationWithdrawal(input: { withdrawalId: string }) {
+  await requireAppAdminUser();
+
+  const { data: lockRows, error: lockErr } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .select("lock_key, completed_by, completed_at");
+
+  if (lockErr) throw new Error(lockErr.message);
+
+  const emptyMap = new Map<string, { full_name: string }>();
+  const match = (lockRows ?? []).find((row) => {
+    const parsed = parseWithdrawalLockRow(row, emptyMap);
+    return parsed?.id === input.withdrawalId;
+  });
+
+  if (!match) {
+    throw new Error("Withdrawal record not found.");
+  }
+
+  const { error: delErr } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .delete()
+    .eq("lock_key", match.lock_key);
+
+  if (delErr) {
+    throw new Error("Could not delete withdrawal record.");
+  }
+
+  return { ok: true };
 }
 
 function resolvePublicAppBaseUrl(): string | null {

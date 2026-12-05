@@ -786,17 +786,77 @@ const dict = {
     om: "Beeksisa Telegram",
     en: "Telegram Notifications",
   },
-  "admin.kpiPending": {
-    om: "Mirkaneessa Eegaa Jiran",
-    en: "Pending Verifications",
+  "admin.kpiPaidUnpaid": {
+    om: "Mirkanaa'e & Hin Kaffalin",
+    en: "Confirmed & Unpaid",
   },
   "admin.kpiPaid": {
-    om: "Kaffaltii Mirkanaa'an",
-    en: "Confirmed Payments",
+    om: "Mirkanaa'e",
+    en: "Confirmed",
   },
   "admin.kpiUnpaid": {
-    om: "Kan Hin Kaffalin (Seem. Ammaa)",
-    en: "Unpaid (Active Sem.)",
+    om: "Hin Kaffalin",
+    en: "Unpaid",
+  },
+  "admin.kpiBalance": {
+    om: "Haftee Maallaqaa (ETB)",
+    en: "Balance (ETB)",
+  },
+  "admin.kpiTotalPaid": {
+    om: "Waliigala Kaffalame",
+    en: "Total Paid",
+  },
+  "admin.kpiWithdrawn": {
+    om: "Baasii",
+    en: "Withdrawn",
+  },
+  "admin.withdrawBtn": {
+    om: "Maallaqa Baasi",
+    en: "Withdraw",
+  },
+  "admin.withdrawTitle": {
+    om: "Amma Baasi & Sababa",
+    en: "Withdraw Now",
+  },
+  "admin.withdrawAmount": {
+    om: "Hanga baafamu (ETB)",
+    en: "Withdraw amount (ETB)",
+  },
+  "admin.withdrawReason": {
+    om: "Sababa baasii",
+    en: "Withdraw reason",
+  },
+  "admin.withdrawReasonPlaceholder": {
+    om: "Fkn: Qophii barattootaa, maxxansa, gargaarsa…",
+    en: "e.g. Student support, event supplies, printing…",
+  },
+  "admin.withdrawSubmit": {
+    om: "Amma Baasi",
+    en: "Withdraw Now",
+  },
+  "admin.withdrawHistory": {
+    om: "Seenaa Baasii",
+    en: "Withdraw History",
+  },
+  "admin.withdrawFilterAll": {
+    om: "Guyyaa hunda",
+    en: "All dates",
+  },
+  "admin.withdrawFilterDate": {
+    om: "Guyyaa murtaa'e",
+    en: "Specific date",
+  },
+  "admin.withdrawFilterRange": {
+    om: "Daangaa guyyaa",
+    en: "Date range",
+  },
+  "admin.withdrawDownloadPdf": {
+    om: "PDF Buufadhu",
+    en: "Download PDF",
+  },
+  "admin.withdrawEmpty": {
+    om: "Baasiin galmaa'e hin jiru.",
+    en: "No withdrawals matching this filter.",
   },
   "admin.kpiSubscribers": {
     om: "Fayyadamtoota Bootaa Hojii Irraa",

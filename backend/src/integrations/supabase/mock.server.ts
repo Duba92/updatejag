@@ -602,6 +602,7 @@ function hydrateRow(
             full_name: author.full_name,
             avatar_url: author.avatar_url,
             university: author.university,
+            department: author.department,
           }
         : null;
     }

@@ -5,12 +5,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  ArrowDownToLine,
   BellRing,
   CalendarRange,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Clock,
   Copy,
   CreditCard,
   Download,
@@ -29,8 +29,10 @@ import {
 import {
   claimInitialAdmin,
   deleteMemberAccount,
+  deleteWithdrawal,
   getAdminDashboard,
   getMyAdminAccess,
+  recordWithdrawal,
   resetMemberPassword,
   runOutboxNow,
   runRemindersNow,
@@ -103,6 +105,8 @@ function AdminDashboardPage() {
   const saveSemester = useServerFn(saveSemesterConfig);
   const submitPaymentMethods = useServerFn(savePaymentMethods);
   const submitVerification = useServerFn(verifyPayment);
+  const submitWithdrawal = useServerFn(recordWithdrawal);
+  const removeWithdrawal = useServerFn(deleteWithdrawal);
   const submitMemberPasswordReset = useServerFn(resetMemberPassword);
   const submitMemberUpdate = useServerFn(updateMemberAccount);
   const submitMemberDelete = useServerFn(deleteMemberAccount);
@@ -132,6 +136,20 @@ function AdminDashboardPage() {
   const [savingSemester, setSavingSemester] = useState(false);
   const [pmOpen, setPmOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawReason, setWithdrawReason] = useState("");
+  const [savingWithdraw, setSavingWithdraw] = useState(false);
+  const [deletingWithdrawalId, setDeletingWithdrawalId] = useState<
+    string | null
+  >(null);
+  const [withdrawFilterMode, setWithdrawFilterMode] = useState<
+    "ALL" | "DATE" | "RANGE"
+  >("ALL");
+  const [withdrawDate, setWithdrawDate] = useState("");
+  const [withdrawStartDate, setWithdrawStartDate] = useState("");
+  const [withdrawEndDate, setWithdrawEndDate] = useState("");
+  const [exportingWithdrawalsPdf, setExportingWithdrawalsPdf] = useState(false);
   const [pmMethods, setPmMethods] = useState<PaymentMethodItem[]>([
     { methodName: "", accountNumber: "", accountHolder: "" },
   ]);
@@ -441,14 +459,60 @@ function AdminDashboardPage() {
     }
   };
 
+  const handleRecordWithdrawal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amount = Number(withdrawAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return void toast.error("Enter a valid withdrawal amount in ETB.");
+    }
+    if (amount > d.balanceEtb) {
+      return void toast.error(
+        `Withdrawal amount exceeds available balance (${d.balanceEtb.toLocaleString()} ETB).`,
+      );
+    }
+    const reason = withdrawReason.trim();
+    if (reason.length < 2) {
+      return void toast.error("Enter a withdraw reason.");
+    }
+
+    setSavingWithdraw(true);
+    try {
+      await submitWithdrawal({
+        data: { amountEtb: amount, reason },
+      });
+      toast.success("Withdrawal recorded.");
+      setWithdrawAmount("");
+      setWithdrawReason("");
+      await qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not record withdrawal.",
+      );
+    } finally {
+      setSavingWithdraw(false);
+    }
+  };
+
+  const handleDeleteWithdrawal = async (withdrawalId: string) => {
+    setDeletingWithdrawalId(withdrawalId);
+    try {
+      await removeWithdrawal({ data: { withdrawalId } });
+      toast.success("Withdrawal removed.");
+      await qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not remove withdrawal.",
+      );
+    } finally {
+      setDeletingWithdrawalId(null);
+    }
+  };
+
   const filteredDeclarations =
     statusFilter === "ALL"
       ? d.declarations
       : d.declarations.filter((item) => item.status === statusFilter);
 
-  const pendingCount = d.declarations.filter(
-    (item) => item.status === "PENDING_VERIFICATION",
-  ).length;
   const paidCount = d.declarations.filter(
     (item) => item.status === "PAID",
   ).length;
@@ -601,7 +665,6 @@ function AdminDashboardPage() {
               String(idx + 1),
               cleanCell(m.fullName),
               cleanCell(m.phone),
-              cleanCell(m.university),
               cleanCell(m.department),
               cleanCell(m.academicYear),
               effectivePayment,
@@ -612,7 +675,6 @@ function AdminDashboardPage() {
               String(idx + 1),
               cleanCell(m.fullName),
               cleanCell(m.phone),
-              cleanCell(m.university),
               cleanCell(m.department),
               cleanCell(m.academicYear),
               telegramLabel,
@@ -624,46 +686,35 @@ function AdminDashboardPage() {
             "#",
             "Full Name",
             "Phone",
-            "University",
             "Department",
             "Year",
             "Payment Status",
             "Semester",
             "Telegram",
           ]
-        : [
-            "#",
-            "Full Name",
-            "Phone",
-            "University",
-            "Department",
-            "Year",
-            "Telegram",
-          ];
+        : ["#", "Full Name", "Phone", "Department", "Year", "Telegram"];
 
       const columnStyles: Record<
         number,
         { cellWidth: number; halign?: "center" }
       > = includePaymentCols
         ? {
-            0: { cellWidth: 9, halign: "center" },
-            1: { cellWidth: 42 },
-            2: { cellWidth: 32 },
-            3: { cellWidth: 36 },
-            4: { cellWidth: 34 },
-            5: { cellWidth: 26 },
+            0: { cellWidth: 10, halign: "center" },
+            1: { cellWidth: 50 },
+            2: { cellWidth: 35 },
+            3: { cellWidth: 46 },
+            4: { cellWidth: 30 },
+            5: { cellWidth: 38 },
             6: { cellWidth: 34 },
-            7: { cellWidth: 32 },
-            8: { cellWidth: 24 },
+            7: { cellWidth: 26 },
           }
         : {
-            0: { cellWidth: 10, halign: "center" },
-            1: { cellWidth: 56 },
-            2: { cellWidth: 38 },
-            3: { cellWidth: 52 },
-            4: { cellWidth: 48 },
-            5: { cellWidth: 33 },
-            6: { cellWidth: 32 },
+            0: { cellWidth: 12, halign: "center" },
+            1: { cellWidth: 72 },
+            2: { cellWidth: 46 },
+            3: { cellWidth: 64 },
+            4: { cellWidth: 38 },
+            5: { cellWidth: 37 },
           };
 
       autoTable(doc, {
@@ -709,6 +760,143 @@ function AdminDashboardPage() {
       );
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const toAddisDate = (iso: string) => {
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return iso.slice(0, 10);
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Addis_Ababa",
+    }).format(dt);
+  };
+
+  const filteredWithdrawals = d.withdrawals.filter((w) => {
+    const wDate = toAddisDate(w.createdAt);
+    if (withdrawFilterMode === "DATE") {
+      return withdrawDate ? wDate === withdrawDate : true;
+    }
+    if (withdrawFilterMode === "RANGE") {
+      if (withdrawStartDate && wDate < withdrawStartDate) return false;
+      if (withdrawEndDate && wDate > withdrawEndDate) return false;
+      return true;
+    }
+    return true;
+  });
+
+  const downloadWithdrawalsPdf = async () => {
+    if (import.meta.env.SSR) return;
+    if (filteredWithdrawals.length === 0) {
+      toast.error(t("admin.withdrawEmpty"));
+      return;
+    }
+
+    setExportingWithdrawalsPdf(true);
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
+
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
+
+      const cleanCell = (raw: string | null | undefined) =>
+        (raw ?? "").replace(/[\r\n]+/g, " ").trim() || "—";
+
+      const scopeLabel =
+        withdrawFilterMode === "DATE"
+          ? `Date: ${withdrawDate || "All"}`
+          : withdrawFilterMode === "RANGE"
+            ? `Range: ${withdrawStartDate || "Start"} to ${withdrawEndDate || "Today"}`
+            : "All Dates";
+
+      const scopeSlug =
+        withdrawFilterMode === "DATE" && withdrawDate
+          ? withdrawDate
+          : withdrawFilterMode === "RANGE"
+            ? `${withdrawStartDate || "start"}-to-${withdrawEndDate || d.today}`
+            : "all";
+
+      const totalFiltered =
+        Math.round(
+          filteredWithdrawals.reduce((sum, w) => sum + w.amountEtb, 0) * 100,
+        ) / 100;
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(20, 83, 45);
+      doc.text("Jatani Ali Generation (JAG) Students Association", 14, 15);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(60, 60, 60);
+      doc.text(
+        `Withdraw History  |  ${scopeLabel}  |  Records: ${filteredWithdrawals.length}  |  Total Withdrawn: ${totalFiltered.toLocaleString()} ETB  |  Generated: ${d.today}`,
+        14,
+        22,
+      );
+
+      autoTable(doc, {
+        startY: 27,
+        head: [["#", "Date", "Amount (ETB)", "Withdraw Reason", "Recorded By"]],
+        body: filteredWithdrawals.map((w, idx) => [
+          String(idx + 1),
+          toAddisDate(w.createdAt),
+          `${w.amountEtb.toLocaleString()} ETB`,
+          cleanCell(w.reason),
+          cleanCell(w.adminName),
+        ]),
+        foot: [["", "Total", `${totalFiltered.toLocaleString()} ETB`, "", ""]],
+        styles: {
+          fontSize: 9,
+          cellPadding: 2.5,
+          overflow: "linebreak",
+          valign: "middle",
+        },
+        headStyles: {
+          fillColor: [20, 83, 45],
+          textColor: 255,
+          fontStyle: "bold",
+        },
+        footStyles: {
+          fillColor: [240, 245, 242],
+          textColor: [20, 83, 45],
+          fontStyle: "bold",
+        },
+        alternateRowStyles: {
+          fillColor: [245, 248, 246],
+        },
+        columnStyles: {
+          0: { cellWidth: 10, halign: "center" },
+          1: { cellWidth: 26 },
+          2: { cellWidth: 32 },
+          3: { cellWidth: 78 },
+          4: { cellWidth: 36 },
+        },
+        didDrawPage: (hookData) => {
+          const pageCount = doc.getNumberOfPages();
+          doc.setFontSize(8);
+          doc.setTextColor(120, 120, 120);
+          doc.text(
+            `Page ${hookData.pageNumber} of ${pageCount}`,
+            doc.internal.pageSize.getWidth() - 14,
+            doc.internal.pageSize.getHeight() - 8,
+            { align: "right" },
+          );
+        },
+      });
+
+      doc.save(`jag-withdraw-history-${scopeSlug}-${d.today}.pdf`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not generate PDF export.",
+      );
+    } finally {
+      setExportingWithdrawalsPdf(false);
     }
   };
 
@@ -767,30 +955,55 @@ function AdminDashboardPage() {
       </div>
 
       {/* Summary KPI strip */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>{t("admin.kpiPending")}</span>
-            <Clock className="h-4 w-4 text-amber-600" />
-          </div>
-          <p className="mt-2 text-2xl font-extrabold">{pendingCount}</p>
-        </div>
-        <div className="rounded-2xl border bg-card p-4">
-          <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>{t("admin.kpiPaid")}</span>
+            <span>{t("admin.kpiPaidUnpaid")}</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold">{paidCount}</p>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            <div>
+              <span className="block text-[11px] font-medium text-muted-foreground">
+                {t("admin.kpiPaid")}
+              </span>
+              <p className="text-2xl font-extrabold text-emerald-600">
+                {paidCount}
+              </p>
+            </div>
+            <div className="border-l pl-3">
+              <span className="block text-[11px] font-medium text-muted-foreground">
+                {t("admin.kpiUnpaid")}
+              </span>
+              <p className="text-2xl font-extrabold text-amber-600">
+                {d.unpaidMembers.length}
+              </p>
+            </div>
+          </div>
         </div>
+
         <div className="rounded-2xl border bg-card p-4">
-          <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-            <span>{t("admin.kpiUnpaid")}</span>
-            <CalendarRange className="h-4 w-4 text-brand" />
+          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <Wallet className="h-4 w-4 text-brand" />
+              {t("admin.kpiBalance")}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant={withdrawOpen ? "secondary" : "outline"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => setWithdrawOpen((v) => !v)}
+              aria-expanded={withdrawOpen}
+            >
+              <ArrowDownToLine className="h-3.5 w-3.5" />
+              {t("admin.withdrawBtn")}
+            </Button>
           </div>
           <p className="mt-2 text-2xl font-extrabold">
-            {d.unpaidMembers.length}
+            {d.balanceEtb.toLocaleString()} ETB
           </p>
         </div>
+
         <div className="rounded-2xl border bg-card p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
             <span>{t("admin.kpiSubscribers")}</span>
@@ -801,6 +1014,166 @@ function AdminDashboardPage() {
           </p>
         </div>
       </div>
+
+      {withdrawOpen && (
+        <section className="mt-4 rounded-2xl border bg-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold">{t("admin.withdrawTitle")}</h2>
+            <span className="text-xs font-semibold text-muted-foreground">
+              {t("admin.kpiBalance")}: {d.balanceEtb.toLocaleString()} ETB
+            </span>
+          </div>
+
+          <form
+            onSubmit={handleRecordWithdrawal}
+            className="mt-4 grid gap-3 sm:grid-cols-[180px_1fr_auto] sm:items-end"
+          >
+            <div>
+              <Label htmlFor="withdraw-amount">
+                {t("admin.withdrawAmount")}
+              </Label>
+              <Input
+                id="withdraw-amount"
+                type="number"
+                min="1"
+                step="any"
+                required
+                value={withdrawAmount}
+                onChange={(e) => setWithdrawAmount(e.target.value)}
+                placeholder="e.g. 500"
+              />
+            </div>
+            <div>
+              <Label htmlFor="withdraw-reason">
+                {t("admin.withdrawReason")}
+              </Label>
+              <Input
+                id="withdraw-reason"
+                required
+                maxLength={240}
+                value={withdrawReason}
+                onChange={(e) => setWithdrawReason(e.target.value)}
+                placeholder={t("admin.withdrawReasonPlaceholder")}
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="brand"
+              disabled={savingWithdraw || d.balanceEtb <= 0}
+            >
+              <ArrowDownToLine className="h-4 w-4" />
+              {savingWithdraw ? "Saving…" : t("admin.withdrawSubmit")}
+            </Button>
+          </form>
+
+          <div className="mt-5 border-t pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {t("admin.withdrawHistory")} ({filteredWithdrawals.length})
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Filter withdrawal history"
+                  value={withdrawFilterMode}
+                  onChange={(e) =>
+                    setWithdrawFilterMode(
+                      e.target.value as "ALL" | "DATE" | "RANGE",
+                    )
+                  }
+                  className="h-8 rounded-lg border bg-background px-2.5 text-xs font-medium"
+                >
+                  <option value="ALL">{t("admin.withdrawFilterAll")}</option>
+                  <option value="DATE">{t("admin.withdrawFilterDate")}</option>
+                  <option value="RANGE">
+                    {t("admin.withdrawFilterRange")}
+                  </option>
+                </select>
+
+                {withdrawFilterMode === "DATE" && (
+                  <Input
+                    type="date"
+                    aria-label="Specific withdrawal date"
+                    value={withdrawDate}
+                    onChange={(e) => setWithdrawDate(e.target.value)}
+                    className="h-8 w-auto text-xs"
+                  />
+                )}
+
+                {withdrawFilterMode === "RANGE" && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Input
+                      type="date"
+                      aria-label="Start date"
+                      value={withdrawStartDate}
+                      onChange={(e) => setWithdrawStartDate(e.target.value)}
+                      className="h-8 w-auto text-xs"
+                    />
+                    <span className="text-xs text-muted-foreground">to</span>
+                    <Input
+                      type="date"
+                      aria-label="End date"
+                      value={withdrawEndDate}
+                      onChange={(e) => setWithdrawEndDate(e.target.value)}
+                      className="h-8 w-auto text-xs"
+                    />
+                  </div>
+                )}
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 px-2.5 text-xs"
+                  disabled={
+                    exportingWithdrawalsPdf || filteredWithdrawals.length === 0
+                  }
+                  onClick={downloadWithdrawalsPdf}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {exportingWithdrawalsPdf
+                    ? "Exporting…"
+                    : t("admin.withdrawDownloadPdf")}
+                </Button>
+              </div>
+            </div>
+
+            {filteredWithdrawals.length === 0 ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {t("admin.withdrawEmpty")}
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {filteredWithdrawals.map((w) => (
+                  <div
+                    key={w.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-background px-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-foreground">
+                        -{w.amountEtb.toLocaleString()} ETB — {w.reason}
+                      </p>
+                      <p className="mt-0.5 text-muted-foreground">
+                        {w.adminName} · {toAddisDate(w.createdAt)}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      disabled={deletingWithdrawalId === w.id}
+                      onClick={() => handleDeleteWithdrawal(w.id)}
+                      aria-label="Remove withdrawal"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {tab === "association" ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-[420px_1fr]">

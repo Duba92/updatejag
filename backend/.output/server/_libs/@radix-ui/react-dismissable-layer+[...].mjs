@@ -2,7 +2,7 @@ import { o as __toESM } from "../../_runtime.mjs";
 import { l as require_react_dom, u as require_react } from "../@floating-ui/react-dom+[...].mjs";
 import { a as createSlot, n as useLayoutEffect2, o as useComposedRefs, s as require_jsx_runtime } from "./react-collection+[...].mjs";
 import { t as composeEventHandlers } from "../radix-ui__primitive.mjs";
-//#region ../node_modules/.bun/@radix-ui+react-primitive@2.2.0+18c623ec1ec5e4c2/node_modules/@radix-ui/react-primitive/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-primitive@2.2.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-primitive/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom(), 1);
 var import_jsx_runtime = require_jsx_runtime();
@@ -51,7 +51,7 @@ function dispatchDiscreteCustomEvent(target, event) {
 }
 __name$2(dispatchDiscreteCustomEvent, "dispatchDiscreteCustomEvent");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-use-callback-ref@1.1.5+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-callback-ref/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-use-callback-ref@1.1.6+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-callback-ref/dist/index.mjs
 var __defProp$1 = Object.defineProperty;
 var __name$1 = (target, value) => __defProp$1(target, "name", {
 	value,
@@ -70,7 +70,7 @@ function useCallbackRef(callback) {
 }
 __name$1(useCallbackRef, "useCallbackRef");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-dismissable-layer@1.2.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-dismissable-layer@1.2.2+18c623ec1ec5e4c2/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", {
 	value,
@@ -97,7 +97,7 @@ var DismissableLayer = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ _
 	const [highestLayerWithOutsidePointerEventsDisabled] = [...context.layersWithOutsidePointerEventsDisabled].slice(-1);
 	const highestLayerWithOutsidePointerEventsDisabledIndex = highestLayerWithOutsidePointerEventsDisabled ? layers.indexOf(highestLayerWithOutsidePointerEventsDisabled) : -1;
 	const index = node ? layers.indexOf(node) : -1;
-	const isBodyPointerEventsDisabled = context.layersWithOutsidePointerEventsDisabled.size > 0;
+	const isBodyPointerEventsDisabled = context.layersWithOutsidePointerEventsDisabled.size > 0 || disableOutsidePointerEvents;
 	const isPointerEventsEnabled = index >= highestLayerWithOutsidePointerEventsDisabledIndex;
 	const isDeferredPointerDownOutsideRef = import_react.useRef(false);
 	const pointerDownOutside = usePointerDownOutside((event) => {
@@ -126,6 +126,7 @@ var DismissableLayer = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ _
 	const isHighestLayer = node ? index === layers.length - 1 : false;
 	const handleKeyDown = useCallbackRef((event) => {
 		if (event.key !== "Escape") return;
+		if (event.isComposing || event.keyCode === 229) return;
 		onEscapeKeyDown?.(event);
 		if (!event.defaultPrevented && onDismiss) {
 			event.preventDefault();
@@ -189,14 +190,17 @@ var DismissableLayer = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ _
 		onPointerDownCapture: composeEventHandlers(props.onPointerDownCapture, pointerDownOutside.onPointerDownCapture)
 	});
 }, "DismissableLayer"));
+var NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS = /* @__PURE__ */ __name(() => {}, "NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS");
 function useDismissableLayerSurface() {
 	const context = import_react.useContext(DismissableLayerContext);
 	const [node, setNode] = import_react.useState(null);
 	import_react.useEffect(() => {
 		if (!node) return;
 		context.dismissableSurfaces.add(node);
+		node.addEventListener("click", NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS);
 		return () => {
 			context.dismissableSurfaces.delete(node);
+			node.removeEventListener("click", NOOP_CLICK_LISTENER_FOR_IOS_SAFARI_TAPS);
 		};
 	}, [node, context.dismissableSurfaces]);
 	return setNode;
@@ -209,8 +213,10 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 	const isPointerInsideReactTreeRef = import_react.useRef(false);
 	const isPointerDownOutsideRef = import_react.useRef(false);
 	const interceptedOutsideInteractionEventsRef = import_react.useRef(/* @__PURE__ */ new Map());
-	const handleClickRef = import_react.useRef(() => {});
+	const handleClickRef = import_react.useRef((_event) => {});
 	import_react.useEffect(() => {
+		let isListening = true;
+		const timers = /* @__PURE__ */ new Set();
 		function resetOutsideInteraction() {
 			isPointerDownOutsideRef.current = false;
 			isDeferredPointerDownOutsideRef.current = false;
@@ -225,9 +231,13 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 			if (!isPointerDownOutsideRef.current) return;
 			const target = event.target;
 			if (!(target instanceof Node && [...dismissableSurfaces].some((surface) => surface.contains(target)))) interceptedOutsideInteractionEventsRef.current.set(event.type, true);
-			if (event.type === "click") window.setTimeout(() => {
-				if (isPointerDownOutsideRef.current) handleClickRef.current();
-			}, 0);
+			if (event.type === "click") {
+				const timerId2 = window.setTimeout(() => {
+					timers.delete(timerId2);
+					if (isPointerDownOutsideRef.current) handleClickRef.current(event);
+				}, 0);
+				timers.add(timerId2);
+			}
 		}
 		__name(handleInteractionCapture, "handleInteractionCapture");
 		function handleInteractionBubble(event) {
@@ -256,7 +266,15 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 				if (!deferPointerDownOutside || event.button !== 0) handleAndDispatchPointerDownOutsideEvent2();
 				else {
 					ownerDocument.removeEventListener("click", handleClickRef.current);
-					handleClickRef.current = handleAndDispatchPointerDownOutsideEvent2;
+					handleClickRef.current = (event2) => {
+						if (event2.isTrusted) {
+							handleAndDispatchPointerDownOutsideEvent2();
+							return;
+						}
+						queueMicrotask(() => {
+							if (isListening && isPointerDownOutsideRef.current) handleAndDispatchPointerDownOutsideEvent2();
+						});
+					};
 					ownerDocument.addEventListener("click", handleClickRef.current, { once: true });
 				}
 			} else {
@@ -278,10 +296,14 @@ function usePointerDownOutside(onPointerDownOutside, args) {
 			ownerDocument.addEventListener(eventName, handleInteractionBubble);
 		}
 		const timerId = window.setTimeout(() => {
+			timers.delete(timerId);
 			ownerDocument.addEventListener("pointerdown", handlePointerDown);
 		}, 0);
+		timers.add(timerId);
 		return () => {
-			window.clearTimeout(timerId);
+			isListening = false;
+			resetOutsideInteraction();
+			for (const timerId2 of timers) window.clearTimeout(timerId2);
 			ownerDocument.removeEventListener("pointerdown", handlePointerDown);
 			ownerDocument.removeEventListener("click", handleClickRef.current);
 			for (const eventName of outsideInteractionEvents) {

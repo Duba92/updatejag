@@ -7,7 +7,13 @@ import {
   PlayCircle,
 } from "lucide-react";
 import { translateCategory, useLang } from "@/lib/i18n";
-import { authorName, authorSchool, plainText, type Post } from "@/lib/posts";
+import {
+  authorDepartment,
+  authorName,
+  authorSchool,
+  plainText,
+  type Post,
+} from "@/lib/posts";
 import { youtubeThumb } from "@/lib/youtube";
 import { UserAvatar } from "./UserAvatar";
 
@@ -63,9 +69,13 @@ export function PostCard({ post }: { post: Post }) {
           />
           <div className="min-w-0 flex-1 text-xs">
             <p className="truncate font-semibold">{authorName(post)}</p>
-            <p className="truncate text-muted-foreground">
-              {authorSchool(post)}
-            </p>
+            {(authorDepartment(post) || authorSchool(post)) && (
+              <p className="truncate text-muted-foreground">
+                {[authorDepartment(post), authorSchool(post)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
           </div>
           <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">

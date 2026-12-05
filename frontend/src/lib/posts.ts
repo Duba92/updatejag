@@ -4,7 +4,7 @@ import { resolveMediaUrl } from "@/lib/media";
 import { getMyBookmarks, getMyDrafts } from "@/lib/app.functions";
 
 const SELECT =
-  "*, author:profiles!posts_author_id_fkey(id, full_name, avatar_url, university), post_media(*), likes(count), comments(count)";
+  "*, author:profiles!posts_author_id_fkey(id, full_name, avatar_url, university, department), post_media(*), likes(count), comments(count)";
 
 export type Media = {
   id: string;
@@ -32,6 +32,7 @@ export type Post = {
     full_name: string;
     avatar: string | null;
     university: string | null;
+    department: string | null;
   } | null;
   images: Media[];
   likeCount: number;
@@ -60,6 +61,7 @@ export async function hydratePost(row: any): Promise<Post> {
 }
 
 export const authorName = (p: Post) => p.author?.full_name || "JAG student";
+export const authorDepartment = (p: Post) => p.author?.department || "";
 export const authorSchool = (p: Post) => p.author?.university || "";
 export const plainText = (html: string) =>
   html

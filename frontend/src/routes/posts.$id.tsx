@@ -11,7 +11,12 @@ import {
   togglePostInteraction,
 } from "@/lib/app.functions";
 import { translateCategory, useLang } from "@/lib/i18n";
-import { authorName, authorSchool, postQuery } from "@/lib/posts";
+import {
+  authorDepartment,
+  authorName,
+  authorSchool,
+  postQuery,
+} from "@/lib/posts";
 import { cleanHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
 import { Gallery } from "@/components/jag/Gallery";
@@ -172,10 +177,15 @@ function PostPage() {
             <span className="font-semibold">{authorName(post)}</span>
           )}
           <p className="text-muted-foreground">
-            {authorSchool(post)} ·{" "}
-            {new Date(post.created_at).toLocaleDateString(undefined, {
-              dateStyle: "medium",
-            })}
+            {[
+              authorDepartment(post),
+              authorSchool(post),
+              new Date(post.created_at).toLocaleDateString(undefined, {
+                dateStyle: "medium",
+              }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         {isOwner && (

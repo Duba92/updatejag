@@ -1,6 +1,6 @@
 import { r as __exportAll } from "../_runtime.mjs";
 import { r as getRequestHeader } from "./request-response-BKRzH-ya.mjs";
-import { r as __exportAll$1 } from "./mock.server-ByD7785A.mjs";
+import { r as __exportAll$1 } from "./mock.server-C399vdnN.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/telegram-api.server-CmZCGtf0.js
 var telegram_api_server_CmZCGtf0_exports = /* @__PURE__ */ __exportAll({
 	a: () => getTelegramBotToken,

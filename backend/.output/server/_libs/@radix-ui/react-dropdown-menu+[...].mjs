@@ -2,11 +2,11 @@ import { o as __toESM } from "../../_runtime.mjs";
 import { a as offset, c as useFloating, i as limitShift, l as require_react_dom, n as flip, o as shift, r as hide, s as size, t as arrow, u as require_react } from "../@floating-ui/react-dom+[...].mjs";
 import { a as createSlot, n as useLayoutEffect2, o as useComposedRefs, r as createContextScope, s as require_jsx_runtime, t as createCollection } from "./react-collection+[...].mjs";
 import { i as dispatchDiscreteCustomEvent, n as useCallbackRef$1, r as Primitive, t as DismissableLayer } from "./react-dismissable-layer+[...].mjs";
-import { t as composeEventHandlers } from "../radix-ui__primitive.mjs";
+import { n as hideOthers, t as composeEventHandlers } from "../radix-ui__primitive.mjs";
 import { t as useDirection } from "../radix-ui__react-direction.mjs";
 import { n as autoUpdate } from "../@floating-ui/dom+[...].mjs";
 import { __assign, __rest, __spreadArray } from "tslib";
-//#region ../node_modules/.bun/@radix-ui+react-use-effect-event@0.0.5+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-effect-event/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-use-effect-event@0.0.6+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-effect-event/dist/index.mjs
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var __defProp$12 = Object.defineProperty;
 var __name$12 = (target, value) => __defProp$12(target, "name", {
@@ -30,7 +30,7 @@ function useEffectEvent(callback) {
 }
 __name$12(useEffectEvent, "useEffectEvent");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-use-controllable-state@1.3.0+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-controllable-state/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-use-controllable-state@1.3.1+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-controllable-state/dist/index.mjs
 var __defProp$11 = Object.defineProperty;
 var __name$11 = (target, value) => __defProp$11(target, "name", {
 	value,
@@ -132,7 +132,7 @@ function useControllableStateReducer(reducer, userArgs, initialArg, init) {
 }
 __name$11(useControllableStateReducer, "useControllableStateReducer");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-focus-guards@1.2.0+adfdc4fce95a09e5/node_modules/@radix-ui/react-focus-guards/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-focus-guards@1.2.1+adfdc4fce95a09e5/node_modules/@radix-ui/react-focus-guards/dist/index.mjs
 var __defProp$10 = Object.defineProperty;
 var __name$10 = (target, value) => __defProp$10(target, "name", {
 	value,
@@ -178,7 +178,7 @@ function createFocusGuard() {
 }
 __name$10(createFocusGuard, "createFocusGuard");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-focus-scope@1.3.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-focus-scope/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-focus-scope@1.3.2+18c623ec1ec5e4c2/node_modules/@radix-ui/react-focus-scope/dist/index.mjs
 var import_jsx_runtime = require_jsx_runtime();
 var __defProp$9 = Object.defineProperty;
 var __name$9 = (target, value) => __defProp$9(target, "name", {
@@ -290,6 +290,7 @@ var FocusScope = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name$
 	const handleKeyDown = import_react.useCallback((event) => {
 		if (!loop && !trapped) return;
 		if (focusScope.paused) return;
+		if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 		const isTabKey = event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey;
 		const focusedElement = document.activeElement;
 		if (isTabKey && focusedElement) {
@@ -426,7 +427,7 @@ function removeLinks(items) {
 }
 __name$9(removeLinks, "removeLinks");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-id@1.1.4+adfdc4fce95a09e5/node_modules/@radix-ui/react-id/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-id@1.1.5+adfdc4fce95a09e5/node_modules/@radix-ui/react-id/dist/index.mjs
 var __defProp$8 = Object.defineProperty;
 var __name$8 = (target, value) => __defProp$8(target, "name", {
 	value,
@@ -443,7 +444,7 @@ function useId(deterministicId) {
 }
 __name$8(useId, "useId");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-use-size@1.1.5+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-size/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-use-size@1.1.6+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-size/dist/index.mjs
 var __defProp$7 = Object.defineProperty;
 var __name$7 = (target, value) => __defProp$7(target, "name", {
 	value,
@@ -492,7 +493,7 @@ function useSize(element) {
 }
 __name$7(useSize, "useSize");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-popper@1.4.0+18c623ec1ec5e4c2/node_modules/@radix-ui/react-popper/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-popper@1.4.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-popper/dist/index.mjs
 var __defProp$6 = Object.defineProperty;
 var __name$6 = (target, value) => __defProp$6(target, "name", {
 	value,
@@ -725,7 +726,7 @@ function getSideAndAlignFromPlacement(placement) {
 }
 __name$6(getSideAndAlignFromPlacement, "getSideAndAlignFromPlacement");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-portal@1.2.0+18c623ec1ec5e4c2/node_modules/@radix-ui/react-portal/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-portal@1.2.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-portal/dist/index.mjs
 var import_react_dom = /* @__PURE__ */ __toESM(require_react_dom(), 1);
 var __defProp$5 = Object.defineProperty;
 var __name$5 = (target, value) => __defProp$5(target, "name", {
@@ -743,7 +744,7 @@ var Portal = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __name$5(fu
 	}), container) : null;
 }, "Portal"));
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-presence@1.1.11+18c623ec1ec5e4c2/node_modules/@radix-ui/react-presence/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-presence@1.1.12+18c623ec1ec5e4c2/node_modules/@radix-ui/react-presence/dist/index.mjs
 var __defProp$4 = Object.defineProperty;
 var __name$4 = (target, value) => __defProp$4(target, "name", {
 	value,
@@ -885,7 +886,7 @@ function getElementRef(element) {
 }
 __name$4(getElementRef, "getElementRef");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-use-is-hydrated@0.1.3+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-is-hydrated/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-use-is-hydrated@0.1.4+adfdc4fce95a09e5/node_modules/@radix-ui/react-use-is-hydrated/dist/index.mjs
 var __defProp$3 = Object.defineProperty;
 var __name$3 = (target, value) => __defProp$3(target, "name", {
 	value,
@@ -914,7 +915,7 @@ function useIsHydratedModern() {
 __name$3(useIsHydratedModern, "useIsHydratedModern");
 var useIsHydrated2 = typeof useReactSyncExternalStore === "function" ? useIsHydratedModern : useIsHydrated;
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-roving-focus@1.2.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-roving-focus/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-roving-focus@1.2.2+18c623ec1ec5e4c2/node_modules/@radix-ui/react-roving-focus/dist/index.mjs
 var __defProp$2 = Object.defineProperty;
 var __name$2 = (target, value) => __defProp$2(target, "name", {
 	value,
@@ -1121,112 +1122,6 @@ function wrapArray$1(array, startIndex) {
 	return array.map((_, index) => array[(startIndex + index) % array.length]);
 }
 __name$2(wrapArray$1, "wrapArray");
-//#endregion
-//#region ../node_modules/.bun/aria-hidden@1.2.6/node_modules/aria-hidden/dist/es2015/index.js
-var getDefaultParent = function(originalTarget) {
-	if (typeof document === "undefined") return null;
-	return (Array.isArray(originalTarget) ? originalTarget[0] : originalTarget).ownerDocument.body;
-};
-var counterMap = /* @__PURE__ */ new WeakMap();
-var uncontrolledNodes = /* @__PURE__ */ new WeakMap();
-var markerMap = {};
-var lockCount = 0;
-var unwrapHost = function(node) {
-	return node && (node.host || unwrapHost(node.parentNode));
-};
-var correctTargets = function(parent, targets) {
-	return targets.map(function(target) {
-		if (parent.contains(target)) return target;
-		var correctedTarget = unwrapHost(target);
-		if (correctedTarget && parent.contains(correctedTarget)) return correctedTarget;
-		console.error("aria-hidden", target, "in not contained inside", parent, ". Doing nothing");
-		return null;
-	}).filter(function(x) {
-		return Boolean(x);
-	});
-};
-/**
-* Marks everything except given node(or nodes) as aria-hidden
-* @param {Element | Element[]} originalTarget - elements to keep on the page
-* @param [parentNode] - top element, defaults to document.body
-* @param {String} [markerName] - a special attribute to mark every node
-* @param {String} [controlAttribute] - html Attribute to control
-* @return {Undo} undo command
-*/
-var applyAttributeToOthers = function(originalTarget, parentNode, markerName, controlAttribute) {
-	var targets = correctTargets(parentNode, Array.isArray(originalTarget) ? originalTarget : [originalTarget]);
-	if (!markerMap[markerName]) markerMap[markerName] = /* @__PURE__ */ new WeakMap();
-	var markerCounter = markerMap[markerName];
-	var hiddenNodes = [];
-	var elementsToKeep = /* @__PURE__ */ new Set();
-	var elementsToStop = new Set(targets);
-	var keep = function(el) {
-		if (!el || elementsToKeep.has(el)) return;
-		elementsToKeep.add(el);
-		keep(el.parentNode);
-	};
-	targets.forEach(keep);
-	var deep = function(parent) {
-		if (!parent || elementsToStop.has(parent)) return;
-		Array.prototype.forEach.call(parent.children, function(node) {
-			if (elementsToKeep.has(node)) deep(node);
-			else try {
-				var attr = node.getAttribute(controlAttribute);
-				var alreadyHidden = attr !== null && attr !== "false";
-				var counterValue = (counterMap.get(node) || 0) + 1;
-				var markerValue = (markerCounter.get(node) || 0) + 1;
-				counterMap.set(node, counterValue);
-				markerCounter.set(node, markerValue);
-				hiddenNodes.push(node);
-				if (counterValue === 1 && alreadyHidden) uncontrolledNodes.set(node, true);
-				if (markerValue === 1) node.setAttribute(markerName, "true");
-				if (!alreadyHidden) node.setAttribute(controlAttribute, "true");
-			} catch (e) {
-				console.error("aria-hidden: cannot operate on ", node, e);
-			}
-		});
-	};
-	deep(parentNode);
-	elementsToKeep.clear();
-	lockCount++;
-	return function() {
-		hiddenNodes.forEach(function(node) {
-			var counterValue = counterMap.get(node) - 1;
-			var markerValue = markerCounter.get(node) - 1;
-			counterMap.set(node, counterValue);
-			markerCounter.set(node, markerValue);
-			if (!counterValue) {
-				if (!uncontrolledNodes.has(node)) node.removeAttribute(controlAttribute);
-				uncontrolledNodes.delete(node);
-			}
-			if (!markerValue) node.removeAttribute(markerName);
-		});
-		lockCount--;
-		if (!lockCount) {
-			counterMap = /* @__PURE__ */ new WeakMap();
-			counterMap = /* @__PURE__ */ new WeakMap();
-			uncontrolledNodes = /* @__PURE__ */ new WeakMap();
-			markerMap = {};
-		}
-	};
-};
-/**
-* Marks everything except given node(or nodes) as aria-hidden
-* @param {Element | Element[]} originalTarget - elements to keep on the page
-* @param [parentNode] - top element, defaults to document.body
-* @param {String} [markerName] - a special attribute to mark every node
-* @return {Undo} undo command
-*/
-var hideOthers = function(originalTarget, parentNode, markerName) {
-	if (markerName === void 0) markerName = "data-aria-hidden";
-	var targets = Array.from(Array.isArray(originalTarget) ? originalTarget : [originalTarget]);
-	var activeParentNode = parentNode || getDefaultParent(originalTarget);
-	if (!activeParentNode) return function() {
-		return null;
-	};
-	targets.push.apply(targets, Array.from(activeParentNode.querySelectorAll("[aria-live], script")));
-	return applyAttributeToOthers(targets, activeParentNode, markerName, "aria-hidden");
-};
 //#endregion
 //#region ../node_modules/.bun/react-remove-scroll-bar@2.3.8+adfdc4fce95a09e5/node_modules/react-remove-scroll-bar/dist/es2015/constants.js
 var zeroRightClassName = "right-scroll-bar-position";
@@ -1912,7 +1807,7 @@ var ReactRemoveScroll = import_react.forwardRef(function(props, ref) {
 });
 ReactRemoveScroll.classNames = RemoveScroll.classNames;
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-menu@2.2.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-menu/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-menu@2.2.2+18c623ec1ec5e4c2/node_modules/@radix-ui/react-menu/dist/index.mjs
 var __defProp$1 = Object.defineProperty;
 var __name$1 = (target, value) => __defProp$1(target, "name", {
 	value,
@@ -2062,7 +1957,10 @@ var MenuRootContentModal = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ 
 	const composedRefs = useComposedRefs(forwardedRef, ref);
 	import_react.useEffect(() => {
 		const content = ref.current;
-		if (content) return hideOthers(content);
+		if (content) {
+			const ownerDocument = content.ownerDocument;
+			return hideOthers(/* @__PURE__ */ new Set([content]), ownerDocument.body);
+		}
 	}, []);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuContentImpl, {
 		...props,
@@ -2138,19 +2036,21 @@ var MenuContentImpl = /* @__PURE__ */ import_react.forwardRef(/* @__PURE__ */ __
 	}, []);
 	useFocusGuards();
 	const isPointerMovingToSubmenu = import_react.useCallback((event) => {
-		return pointerDirRef.current === pointerGraceIntentRef.current?.side && isPointerInGraceArea(event, pointerGraceIntentRef.current?.area);
+		let pointerDir = pointerDirRef.current;
+		if (event.type === "pointerleave" && event.clientX !== lastPointerXRef.current) pointerDir = event.clientX > lastPointerXRef.current ? "right" : "left";
+		return pointerDir === pointerGraceIntentRef.current?.side && isPointerInGraceArea(event, pointerGraceIntentRef.current?.area);
 	}, []);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuContentProvider, {
 		scope: __scopeMenu,
 		searchRef,
 		onItemEnter: import_react.useCallback((event) => {
-			if (isPointerMovingToSubmenu(event)) event.preventDefault();
-		}, [isPointerMovingToSubmenu]),
+			if (!context.open || isPointerMovingToSubmenu(event)) event.preventDefault();
+		}, [context.open, isPointerMovingToSubmenu]),
 		onItemLeave: import_react.useCallback((event) => {
-			if (isPointerMovingToSubmenu(event)) return;
+			if (!context.open || isPointerMovingToSubmenu(event)) return;
 			contentRef.current?.focus();
 			setCurrentItemId(null);
-		}, [isPointerMovingToSubmenu]),
+		}, [context.open, isPointerMovingToSubmenu]),
 		onTriggerLeave: import_react.useCallback((event) => {
 			if (isPointerMovingToSubmenu(event)) event.preventDefault();
 		}, [isPointerMovingToSubmenu]),
@@ -2613,7 +2513,7 @@ function whenMouse(handler) {
 }
 __name$1(whenMouse, "whenMouse");
 //#endregion
-//#region ../node_modules/.bun/@radix-ui+react-dropdown-menu@2.2.1+18c623ec1ec5e4c2/node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs
+//#region ../node_modules/.bun/@radix-ui+react-dropdown-menu@2.2.2+18c623ec1ec5e4c2/node_modules/@radix-ui/react-dropdown-menu/dist/index.mjs
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", {
 	value,

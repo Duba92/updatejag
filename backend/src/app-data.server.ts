@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@backend/integrations/supabase/client.server";
 import { getAppSessionUser, requireAppSessionUser } from "@backend/app-auth.server";
 
 const POST_SELECT =
-  "*, author:profiles!posts_author_id_fkey(id, full_name, avatar_url, university), post_media(*), likes(count), comments(count)";
+  "*, author:profiles!posts_author_id_fkey(id, full_name, avatar_url, university, department), post_media(*), likes(count), comments(count)";
 const ALLOWED_BUCKETS = ["avatars", "post-images"] as const;
 type AllowedBucket = (typeof ALLOWED_BUCKETS)[number];
 
