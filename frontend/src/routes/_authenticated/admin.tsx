@@ -580,6 +580,12 @@ function AdminDashboardPage() {
         22,
       );
 
+      const includePaymentCols =
+        memberPaymentFilter !== "ALL" &&
+        memberPaymentFilter !== "GRADUATED" &&
+        memberYearFilter !== "Graduated" &&
+        memberYearFilter !== "Graduate";
+
       const body = rows.map((m, idx) => {
         const effectivePayment =
           m.isGraduated && m.paymentStatus !== "PAID"
@@ -590,23 +596,31 @@ function AdminDashboardPage() {
           : m.telegramLinked
             ? "Linked"
             : "Not linked";
-        return [
-          String(idx + 1),
-          cleanCell(m.fullName),
-          cleanCell(m.phone),
-          cleanCell(m.university),
-          cleanCell(m.department),
-          cleanCell(m.academicYear),
-          effectivePayment,
-          cleanCell(m.paymentSemesterName),
-          telegramLabel,
-        ];
+        return includePaymentCols
+          ? [
+              String(idx + 1),
+              cleanCell(m.fullName),
+              cleanCell(m.phone),
+              cleanCell(m.university),
+              cleanCell(m.department),
+              cleanCell(m.academicYear),
+              effectivePayment,
+              cleanCell(m.paymentSemesterName),
+              telegramLabel,
+            ]
+          : [
+              String(idx + 1),
+              cleanCell(m.fullName),
+              cleanCell(m.phone),
+              cleanCell(m.university),
+              cleanCell(m.department),
+              cleanCell(m.academicYear),
+              telegramLabel,
+            ];
       });
 
-      autoTable(doc, {
-        startY: 27,
-        head: [
-          [
+      const headRow = includePaymentCols
+        ? [
             "#",
             "Full Name",
             "Phone",
@@ -616,8 +630,45 @@ function AdminDashboardPage() {
             "Payment Status",
             "Semester",
             "Telegram",
-          ],
-        ],
+          ]
+        : [
+            "#",
+            "Full Name",
+            "Phone",
+            "University",
+            "Department",
+            "Year",
+            "Telegram",
+          ];
+
+      const columnStyles: Record<
+        number,
+        { cellWidth: number; halign?: "center" }
+      > = includePaymentCols
+        ? {
+            0: { cellWidth: 9, halign: "center" },
+            1: { cellWidth: 42 },
+            2: { cellWidth: 32 },
+            3: { cellWidth: 36 },
+            4: { cellWidth: 34 },
+            5: { cellWidth: 26 },
+            6: { cellWidth: 34 },
+            7: { cellWidth: 32 },
+            8: { cellWidth: 24 },
+          }
+        : {
+            0: { cellWidth: 10, halign: "center" },
+            1: { cellWidth: 56 },
+            2: { cellWidth: 38 },
+            3: { cellWidth: 52 },
+            4: { cellWidth: 48 },
+            5: { cellWidth: 33 },
+            6: { cellWidth: 32 },
+          };
+
+      autoTable(doc, {
+        startY: 27,
+        head: [headRow],
         body,
         styles: {
           fontSize: 8.5,
@@ -633,17 +684,7 @@ function AdminDashboardPage() {
         alternateRowStyles: {
           fillColor: [245, 248, 246],
         },
-        columnStyles: {
-          0: { cellWidth: 9, halign: "center" },
-          1: { cellWidth: 42 },
-          2: { cellWidth: 32 },
-          3: { cellWidth: 36 },
-          4: { cellWidth: 34 },
-          5: { cellWidth: 26 },
-          6: { cellWidth: 34 },
-          7: { cellWidth: 32 },
-          8: { cellWidth: 24 },
-        },
+        columnStyles,
         didDrawPage: (hookData) => {
           const pageCount = doc.getNumberOfPages();
           doc.setFontSize(8);
