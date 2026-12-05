@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   ArrowRight,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   CreditCard,
   ExternalLink,
@@ -22,8 +24,9 @@ import { postsQuery } from "@/lib/posts";
 import { POST_CATEGORIES } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { getPublicDonationInfo } from "@/lib/app.functions";
+import { getPublicBanners, getPublicDonationInfo } from "@/lib/app.functions";
 import { translateCategory, useLang } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import hero from "@/assets/jag-students-banner.png";
 
 export const Route = createFileRoute("/")({
@@ -84,7 +87,39 @@ function Index() {
   const { t, lang } = useLang();
   const { user, ready } = useAuth();
   const [donateOpen, setDonateOpen] = useState(false);
+  const [bannerIndex, setBannerIndex] = useState(0);
+  const [bannerPaused, setBannerPaused] = useState(false);
   const loadDonationInfo = useServerFn(getPublicDonationInfo);
+  const loadPublicBanners = useServerFn(getPublicBanners);
+
+  const { data: bannerData } = useQuery({
+    queryKey: ["public-banners"],
+    queryFn: () => loadPublicBanners(),
+    staleTime: 30_000,
+  });
+
+  const bannerSlides =
+    bannerData?.banners && bannerData.banners.length > 0
+      ? bannerData.banners
+      : [
+          {
+            id: "default-hero",
+            imageUrl: hero,
+            caption: "Haramaya University students together on campus",
+            position: 0,
+          },
+        ];
+  const slideCount = bannerSlides.length;
+  const activeSlideIndex = slideCount > 0 ? bannerIndex % slideCount : 0;
+  const bannerIntervalMs = Math.max(2, bannerData?.intervalSeconds ?? 5) * 1000;
+
+  useEffect(() => {
+    if (slideCount <= 1 || bannerPaused) return;
+    const timer = window.setInterval(() => {
+      setBannerIndex((prev) => (prev + 1) % slideCount);
+    }, bannerIntervalMs);
+    return () => window.clearInterval(timer);
+  }, [slideCount, bannerPaused, bannerIntervalMs]);
 
   const { data: donationInfo, isLoading: donationLoading } = useQuery({
     queryKey: ["public-donation-info"],
@@ -119,14 +154,66 @@ function Index() {
   return (
     <div>
       <section className="overflow-hidden bg-banner text-banner-foreground">
-        <div className="relative h-[260px] w-full overflow-hidden sm:h-[330px] md:h-[390px] lg:h-[430px]">
-          <img
-            src={hero}
-            alt="Haramaya University students together on campus"
-            fetchPriority="high"
-            className="h-full w-full object-cover object-[center_30%] md:object-[center_34%]"
-          />
-          <div className="banner-scrim pointer-events-none absolute inset-0" />
+        <div
+          className="group relative h-[260px] w-full overflow-hidden sm:h-[330px] md:h-[390px] lg:h-[430px]"
+          onMouseEnter={() => setBannerPaused(true)}
+          onMouseLeave={() => setBannerPaused(false)}
+        >
+          {bannerSlides.map((slide, idx) => (
+            <img
+              key={slide.id}
+              src={slide.imageUrl}
+              alt={slide.caption || `JAG banner ${idx + 1}`}
+              fetchPriority={idx === 0 ? "high" : undefined}
+              className={cn(
+                "absolute inset-0 h-full w-full object-cover object-[center_30%] transition-opacity duration-700 ease-in-out md:object-[center_34%]",
+                idx === activeSlideIndex
+                  ? "opacity-100"
+                  : "pointer-events-none opacity-0",
+              )}
+            />
+          ))}
+          <div className="banner-scrim pointer-events-none absolute inset-0 z-10" />
+          {slideCount > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous banner"
+                onClick={() =>
+                  setBannerIndex((prev) => (prev - 1 + slideCount) % slideCount)
+                }
+                className="absolute left-3 top-1/2 z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-background/60 text-foreground opacity-80 backdrop-blur-sm transition hover:bg-background/85 group-hover:opacity-100 sm:opacity-0"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next banner"
+                onClick={() =>
+                  setBannerIndex((prev) => (prev + 1) % slideCount)
+                }
+                className="absolute right-3 top-1/2 z-20 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-background/60 text-foreground opacity-80 backdrop-blur-sm transition hover:bg-background/85 group-hover:opacity-100 sm:opacity-0"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-background/50 px-2.5 py-1 backdrop-blur-sm">
+                {bannerSlides.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    aria-label={`Show banner ${idx + 1}`}
+                    onClick={() => setBannerIndex(idx)}
+                    className={cn(
+                      "h-2 rounded-full transition-all",
+                      idx === activeSlideIndex
+                        ? "w-5 bg-primary-foreground"
+                        : "w-2 bg-primary-foreground/50 hover:bg-primary-foreground/80",
+                    )}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
         <div className="mx-auto max-w-6xl px-4 pb-8 pt-2 sm:px-6 md:pb-12 md:pt-4">
           <div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:gap-10 animate-rise">

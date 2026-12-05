@@ -1039,6 +1039,42 @@ const dict = {
     om: "Miseensonni ulaagaa kana guutan hin argamne.",
     en: "No members match the selected filters.",
   },
+  "admin.bannersTitle": {
+    om: "Suuraawwan Baanarii Fuula Duraa",
+    en: "Home Banner Images",
+  },
+  "admin.bannersAddBtn": {
+    om: "Suuraa baanarii dabali",
+    en: "Add Banner Image",
+  },
+  "admin.bannersUploading": {
+    om: "Ol-kaafamaa jira…",
+    en: "Uploading…",
+  },
+  "admin.bannersIntervalLabel": {
+    om: "Sekondii tokko tokkoon jijjiiramu (sek.)",
+    en: "Switch slide every (seconds)",
+  },
+  "admin.bannersIntervalSave": {
+    om: "Sekondii olkaa'i",
+    en: "Save interval",
+  },
+  "admin.bannersIntervalSaved": {
+    om: "Yeroon jijjiirraa baanarii olkaa'ameera.",
+    en: "Banner rotation interval updated.",
+  },
+  "admin.bannersAdded": {
+    om: "Suuraan baanarii dabalameera.",
+    en: "Banner image added.",
+  },
+  "admin.bannersDeleted": {
+    om: "Suuraan baanarii haqameera.",
+    en: "Banner image removed.",
+  },
+  "admin.bannersDefaultNote": {
+    om: "Suuraan baanarii dabalataa hin jiru; yeroo ammaa suuraan durtii JAG mul'ataa jira.",
+    en: "No custom banner images yet — the default JAG banner is currently shown.",
+  },
 
   "error.notFound": { om: "Fuulli hin argamne", en: "Page not found" },
   "error.notFoundDesc": {

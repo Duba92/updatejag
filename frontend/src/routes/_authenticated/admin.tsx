@@ -5,7 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowDownToLine,
+  ArrowUp,
   BellRing,
   CalendarRange,
   CheckCircle2,
@@ -14,6 +16,8 @@ import {
   Copy,
   CreditCard,
   Download,
+  ImagePlus,
+  Images,
   KeyRound,
   Link2,
   MessageSquare,
@@ -27,13 +31,17 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  addBannerImage,
   claimInitialAdmin,
+  deleteBannerImage,
   deleteMemberAccount,
   getAdminDashboard,
   getMyAdminAccess,
+  moveBannerImage,
   resetMemberPassword,
   runOutboxNow,
   runRemindersNow,
+  saveBannerInterval,
   savePaymentMethods,
   saveSemesterConfig,
   sendTestTelegramMessage,
@@ -41,8 +49,9 @@ import {
   updateMemberAccount,
   verifyPayment,
 } from "@/lib/admin.functions";
-import { ACADEMIC_YEARS } from "@/lib/constants";
+import { ACADEMIC_YEARS, IMAGE_TYPES, validateFile } from "@/lib/constants";
 import { translateAcademicYear, useLang } from "@/lib/i18n";
+import { uploadFile } from "@/lib/media";
 import { type PaymentMethodItem } from "@/lib/payment-methods";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,6 +120,10 @@ function AdminDashboardPage() {
   const triggerOutbox = useServerFn(runOutboxNow);
   const triggerSyncWebhook = useServerFn(syncTelegramWebhook);
   const triggerTestMessage = useServerFn(sendTestTelegramMessage);
+  const submitAddBanner = useServerFn(addBannerImage);
+  const submitDeleteBanner = useServerFn(deleteBannerImage);
+  const submitMoveBanner = useServerFn(moveBannerImage);
+  const submitBannerInterval = useServerFn(saveBannerInterval);
 
   const [tab, setTab] = useState<AdminTab>("association");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -132,7 +145,12 @@ function AdminDashboardPage() {
   });
   const [savingSemester, setSavingSemester] = useState(false);
   const [pmOpen, setPmOpen] = useState(false);
+  const [bannersOpen, setBannersOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [bannerBusyId, setBannerBusyId] = useState<string | null>(null);
+  const [bannerIntervalInput, setBannerIntervalInput] = useState("5");
+  const [savingBannerInterval, setSavingBannerInterval] = useState(false);
   const [pmMethods, setPmMethods] = useState<PaymentMethodItem[]>([
     { methodName: "", accountNumber: "", accountHolder: "" },
   ]);
@@ -186,7 +204,9 @@ function AdminDashboardPage() {
 
   useEffect(() => {
     const dash = dashboardQuery.data;
-    if (!dash || pmInitialized) return;
+    if (!dash) return;
+    setBannerIntervalInput(String(dash.bannerIntervalSeconds ?? 5));
+    if (pmInitialized) return;
     setPmMethods(
       dash.paymentMethods.length > 0
         ? dash.paymentMethods.map((m) => ({
@@ -1207,6 +1227,302 @@ function AdminDashboardPage() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-2xl border bg-card p-4">
+              <Button
+                type="button"
+                variant={bannersOpen ? "secondary" : "outline"}
+                className="h-auto w-full justify-between px-4 py-3 text-left"
+                onClick={() => setBannersOpen((v) => !v)}
+                aria-expanded={bannersOpen}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                    <Images className="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold">
+                      {t("admin.bannersTitle")}
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {d.banners.length > 0
+                        ? `${d.banners.length} slide${d.banners.length === 1 ? "" : "s"} · ${d.bannerIntervalSeconds}s`
+                        : "Default banner active"}
+                    </span>
+                  </span>
+                </span>
+                {bannersOpen ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                )}
+              </Button>
+
+              {bannersOpen && (
+                <div className="mt-4 space-y-4 border-t pt-4">
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand/50 bg-brand/5 px-4 py-3 text-sm font-semibold text-brand transition hover:bg-brand/10">
+                    <ImagePlus className="h-4 w-4" />
+                    <span>
+                      {uploadingBanner
+                        ? t("admin.bannersUploading")
+                        : t("admin.bannersAddBtn")}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      disabled={uploadingBanner}
+                      className="sr-only"
+                      onChange={async (e) => {
+                        const files = Array.from(e.target.files ?? []);
+                        e.target.value = "";
+                        if (files.length === 0) return;
+                        setUploadingBanner(true);
+                        let addedCount = 0;
+                        try {
+                          for (const file of files) {
+                            const err = validateFile(file, IMAGE_TYPES, 8);
+                            if (err) {
+                              toast.error(`${file.name}: ${err}`);
+                              continue;
+                            }
+                            const uploaded = await uploadFile(
+                              "post-images",
+                              file,
+                              file.name,
+                            );
+                            await submitAddBanner({
+                              data: { imageRef: uploaded.ref },
+                            });
+                            addedCount++;
+                          }
+                          if (addedCount > 0) {
+                            toast.success(t("admin.bannersAdded"));
+                            await qc.invalidateQueries({
+                              queryKey: ["admin-dashboard"],
+                            });
+                            await qc.invalidateQueries({
+                              queryKey: ["public-banners"],
+                            });
+                          }
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error
+                              ? err.message
+                              : "Could not upload banner image.",
+                          );
+                        } finally {
+                          setUploadingBanner(false);
+                        }
+                      }}
+                    />
+                  </label>
+
+                  <form
+                    className="flex items-end gap-2"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const seconds = Math.round(Number(bannerIntervalInput));
+                      if (
+                        !Number.isFinite(seconds) ||
+                        seconds < 2 ||
+                        seconds > 60
+                      ) {
+                        return void toast.error(
+                          "Enter between 2 and 60 seconds.",
+                        );
+                      }
+                      setSavingBannerInterval(true);
+                      try {
+                        await submitBannerInterval({
+                          data: { intervalSeconds: seconds },
+                        });
+                        toast.success(t("admin.bannersIntervalSaved"));
+                        await qc.invalidateQueries({
+                          queryKey: ["admin-dashboard"],
+                        });
+                        await qc.invalidateQueries({
+                          queryKey: ["public-banners"],
+                        });
+                      } catch (err) {
+                        toast.error(
+                          err instanceof Error
+                            ? err.message
+                            : "Could not save interval.",
+                        );
+                      } finally {
+                        setSavingBannerInterval(false);
+                      }
+                    }}
+                  >
+                    <div className="flex-1">
+                      <Label htmlFor="banner-interval-sec" className="text-xs">
+                        {t("admin.bannersIntervalLabel")}
+                      </Label>
+                      <Input
+                        id="banner-interval-sec"
+                        type="number"
+                        min={2}
+                        max={60}
+                        step={1}
+                        required
+                        value={bannerIntervalInput}
+                        onChange={(e) => setBannerIntervalInput(e.target.value)}
+                        className="mt-1 h-8 text-xs"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      disabled={savingBannerInterval}
+                    >
+                      {t("admin.bannersIntervalSave")}
+                    </Button>
+                  </form>
+
+                  {d.banners.length === 0 ? (
+                    <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+                      {t("admin.bannersDefaultNote")}
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {d.banners.map((banner, idx) => (
+                        <div
+                          key={banner.id}
+                          className="flex items-center gap-3 rounded-xl border bg-background p-2.5"
+                        >
+                          <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                            {banner.imageUrl ? (
+                              <img
+                                src={banner.imageUrl}
+                                alt={banner.caption || `Banner ${idx + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : null}
+                          </div>
+                          <div className="min-w-0 flex-1 text-xs">
+                            <p className="font-bold">Banner #{idx + 1}</p>
+                            <p className="text-muted-foreground">
+                              Shows for {d.bannerIntervalSeconds}s
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7"
+                              disabled={idx === 0 || bannerBusyId !== null}
+                              aria-label="Move banner up"
+                              onClick={async () => {
+                                setBannerBusyId(banner.id);
+                                try {
+                                  await submitMoveBanner({
+                                    data: {
+                                      bannerId: banner.id,
+                                      direction: "up",
+                                    },
+                                  });
+                                  await qc.invalidateQueries({
+                                    queryKey: ["admin-dashboard"],
+                                  });
+                                  await qc.invalidateQueries({
+                                    queryKey: ["public-banners"],
+                                  });
+                                } catch (err) {
+                                  toast.error(
+                                    err instanceof Error
+                                      ? err.message
+                                      : "Could not move banner.",
+                                  );
+                                } finally {
+                                  setBannerBusyId(null);
+                                }
+                              }}
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7"
+                              disabled={
+                                idx === d.banners.length - 1 ||
+                                bannerBusyId !== null
+                              }
+                              aria-label="Move banner down"
+                              onClick={async () => {
+                                setBannerBusyId(banner.id);
+                                try {
+                                  await submitMoveBanner({
+                                    data: {
+                                      bannerId: banner.id,
+                                      direction: "down",
+                                    },
+                                  });
+                                  await qc.invalidateQueries({
+                                    queryKey: ["admin-dashboard"],
+                                  });
+                                  await qc.invalidateQueries({
+                                    queryKey: ["public-banners"],
+                                  });
+                                } catch (err) {
+                                  toast.error(
+                                    err instanceof Error
+                                      ? err.message
+                                      : "Could not move banner.",
+                                  );
+                                } finally {
+                                  setBannerBusyId(null);
+                                }
+                              }}
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              disabled={bannerBusyId !== null}
+                              aria-label="Remove banner"
+                              onClick={async () => {
+                                setBannerBusyId(banner.id);
+                                try {
+                                  await submitDeleteBanner({
+                                    data: { bannerId: banner.id },
+                                  });
+                                  toast.success(t("admin.bannersDeleted"));
+                                  await qc.invalidateQueries({
+                                    queryKey: ["admin-dashboard"],
+                                  });
+                                  await qc.invalidateQueries({
+                                    queryKey: ["public-banners"],
+                                  });
+                                } catch (err) {
+                                  toast.error(
+                                    err instanceof Error
+                                      ? err.message
+                                      : "Could not remove banner.",
+                                  );
+                                } finally {
+                                  setBannerBusyId(null);
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </section>

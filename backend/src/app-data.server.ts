@@ -342,6 +342,14 @@ export async function getAppMediaSignedUrl(ref: string) {
       path.startsWith(`${post?.author_id}/`) &&
       !!post &&
       (post.status === "published" || post.author_id === user?.id);
+
+    if (!allowed) {
+      const { data: locks } = await supabaseAdmin.from("system_bootstrap_locks").select("lock_key");
+      if (locks?.length) {
+        const { isStoredBannerRefInLocks } = await import("@backend/telegram/admin.server");
+        allowed = isStoredBannerRefInLocks(locks, ref);
+      }
+    }
   }
   if (!allowed) return null;
   const { data, error } = await supabaseAdmin.storage
@@ -389,6 +397,11 @@ export async function getPublicAppDonationInfo(): Promise<{
     paymentMethods: parsePaymentMethodsAccountInfo(semester.payment_account_info),
     botUsername,
   };
+}
+
+export async function getPublicAppBanners() {
+  const { getPublicHomeBanners } = await import("@backend/telegram/admin.server");
+  return getPublicHomeBanners();
 }
 
 async function triggerTelegramPostPublishedNotification(postId: string, isUpdate = false) {

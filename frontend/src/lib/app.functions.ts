@@ -20,6 +20,13 @@ export const getPublicDonationInfo = createServerFn({ method: "GET" }).handler(
   },
 );
 
+export const getPublicBanners = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { getPublicAppBanners } = await import("@backend/app-data.server");
+    return getPublicAppBanners();
+  },
+);
+
 export const getMyDrafts = createServerFn({ method: "GET" }).handler(
   async () => {
     const { getAppDrafts } = await import("@backend/app-data.server");

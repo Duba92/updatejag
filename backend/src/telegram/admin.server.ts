@@ -30,6 +30,9 @@ import {
 const INITIAL_ADMIN_LOCK_KEY = "initial_admin";
 const MUST_CHANGE_LOCK_PREFIX = "must_change_pw:";
 const WITHDRAWAL_LOCK_PREFIX = "withdrawal:";
+const BANNER_LOCK_PREFIX = "banner:";
+const BANNER_INTERVAL_PREFIX = "banner_interval:";
+const DEFAULT_BANNER_INTERVAL_SECONDS = 5;
 
 export type AssociationWithdrawal = {
   id: string;
@@ -38,6 +41,96 @@ export type AssociationWithdrawal = {
   adminName: string;
   createdAt: string;
 };
+
+export type HomeBannerSlide = {
+  id: string;
+  imageRef: string;
+  imageUrl: string | null;
+  caption: string | null;
+  position: number;
+  createdAt: string;
+};
+
+function parseBannerLockRow(row: {
+  lock_key: string;
+  completed_by: string | null;
+  completed_at: string;
+}): {
+  id: string;
+  imageRef: string;
+  caption: string | null;
+  position: number;
+  createdAt: string;
+  completedBy: string | null;
+  lockKey: string;
+} | null {
+  if (!row.lock_key.startsWith(BANNER_LOCK_PREFIX)) return null;
+  try {
+    const parsed = JSON.parse(row.lock_key.slice(BANNER_LOCK_PREFIX.length)) as {
+      id?: unknown;
+      imageRef?: unknown;
+      caption?: unknown;
+      position?: unknown;
+    };
+    const id = typeof parsed.id === "string" ? parsed.id.trim() : "";
+    const imageRef = typeof parsed.imageRef === "string" ? parsed.imageRef.trim() : "";
+    const caption =
+      typeof parsed.caption === "string" && parsed.caption.trim() ? parsed.caption.trim() : null;
+    const position = Number.isFinite(Number(parsed.position)) ? Number(parsed.position) : 0;
+    if (!id || !imageRef) return null;
+    if (!imageRef.startsWith("storage:post-images/") && !imageRef.startsWith("https://")) {
+      return null;
+    }
+    return {
+      id,
+      imageRef,
+      caption,
+      position,
+      createdAt: row.completed_at,
+      completedBy: row.completed_by,
+      lockKey: row.lock_key,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function parseBannerIntervalSeconds(rows: Array<{ lock_key: string }>): number {
+  for (const row of rows) {
+    if (!row.lock_key.startsWith(BANNER_INTERVAL_PREFIX)) continue;
+    const val = Math.round(Number(row.lock_key.slice(BANNER_INTERVAL_PREFIX.length)));
+    if (Number.isFinite(val) && val >= 2 && val <= 60) {
+      return val;
+    }
+  }
+  return DEFAULT_BANNER_INTERVAL_SECONDS;
+}
+
+export async function resolveBannerImageUrl(imageRef: string): Promise<string | null> {
+  if (imageRef.startsWith("https://")) return imageRef;
+  if (!imageRef.startsWith("storage:post-images/")) return null;
+  const path = imageRef.slice("storage:post-images/".length);
+  const segments = path.split("/");
+  if (!path || segments.some((part) => !part || part === "." || part === "..")) {
+    return null;
+  }
+  const { data, error } = await supabaseAdmin.storage
+    .from("post-images")
+    .createSignedUrl(path, 6 * 60 * 60);
+  if (error || !data?.signedUrl) {
+    return null;
+  }
+  return data.signedUrl;
+}
+
+export function isStoredBannerRefInLocks(rows: Array<{ lock_key: string }>, ref: string): boolean {
+  return rows.some((row) => {
+    const parsed = parseBannerLockRow(
+      row as { lock_key: string; completed_by: string | null; completed_at: string },
+    );
+    return parsed?.imageRef === ref;
+  });
+}
 
 function parseWithdrawalLockRow(
   row: { lock_key: string; completed_by: string | null; completed_at: string },
@@ -557,18 +650,33 @@ export async function getAdminDashboardData() {
 
   const profileMapForLocks = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
   const withdrawals: AssociationWithdrawal[] = [];
-  if (!lockRes.error && lockRes.data) {
-    for (const lock of lockRes.data) {
-      if (lock.lock_key.startsWith(MUST_CHANGE_LOCK_PREFIX)) {
-        const uid = lock.lock_key.slice(MUST_CHANGE_LOCK_PREFIX.length);
-        if (uid) mustChangeByUserId.set(uid, true);
-      } else if (lock.lock_key.startsWith(WITHDRAWAL_LOCK_PREFIX)) {
-        const parsed = parseWithdrawalLockRow(lock, profileMapForLocks);
-        if (parsed) withdrawals.push(parsed);
-      }
+  const rawBanners: NonNullable<ReturnType<typeof parseBannerLockRow>>[] = [];
+  const lockRows = !lockRes.error && lockRes.data ? lockRes.data : [];
+  for (const lock of lockRows) {
+    if (lock.lock_key.startsWith(MUST_CHANGE_LOCK_PREFIX)) {
+      const uid = lock.lock_key.slice(MUST_CHANGE_LOCK_PREFIX.length);
+      if (uid) mustChangeByUserId.set(uid, true);
+    } else if (lock.lock_key.startsWith(WITHDRAWAL_LOCK_PREFIX)) {
+      const parsed = parseWithdrawalLockRow(lock, profileMapForLocks);
+      if (parsed) withdrawals.push(parsed);
+    } else if (lock.lock_key.startsWith(BANNER_LOCK_PREFIX)) {
+      const parsed = parseBannerLockRow(lock);
+      if (parsed) rawBanners.push(parsed);
     }
   }
   withdrawals.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  rawBanners.sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt));
+  const bannerIntervalSeconds = parseBannerIntervalSeconds(lockRows);
+  const banners: HomeBannerSlide[] = await Promise.all(
+    rawBanners.map(async (b) => ({
+      id: b.id,
+      imageRef: b.imageRef,
+      imageUrl: await resolveBannerImageUrl(b.imageRef),
+      caption: b.caption,
+      position: b.position,
+      createdAt: b.createdAt,
+    })),
+  );
 
   if (semestersRes.error) throw new Error(semestersRes.error.message);
   if (subscribersRes.error) throw new Error(subscribersRes.error.message);
@@ -744,6 +852,8 @@ export async function getAdminDashboardData() {
     totalWithdrawnEtb,
     balanceEtb,
     withdrawals,
+    banners,
+    bannerIntervalSeconds,
     subscribers: enrichedSubscribers,
     members,
     declarations: enrichedDeclarations,
@@ -867,6 +977,234 @@ export async function deleteAssociationWithdrawal(input: { withdrawalId: string 
   }
 
   return { ok: true };
+}
+
+export async function getPublicHomeBanners(): Promise<{
+  intervalSeconds: number;
+  banners: Array<{
+    id: string;
+    imageUrl: string;
+    caption: string | null;
+    position: number;
+  }>;
+}> {
+  const { data: lockRows, error } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .select("lock_key, completed_by, completed_at");
+
+  if (error) {
+    if (isMissingRelationError(error)) {
+      return { intervalSeconds: DEFAULT_BANNER_INTERVAL_SECONDS, banners: [] };
+    }
+    throw new Error("Could not load banner settings.");
+  }
+
+  const rows = lockRows ?? [];
+  const intervalSeconds = parseBannerIntervalSeconds(rows);
+  const rawBanners = rows
+    .map((row) => parseBannerLockRow(row))
+    .filter((b): b is NonNullable<ReturnType<typeof parseBannerLockRow>> => b !== null)
+    .sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt));
+
+  const resolved = await Promise.all(
+    rawBanners.map(async (b) => ({
+      id: b.id,
+      imageUrl: await resolveBannerImageUrl(b.imageRef),
+      caption: b.caption,
+      position: b.position,
+    })),
+  );
+
+  return {
+    intervalSeconds,
+    banners: resolved.filter(
+      (b): b is { id: string; imageUrl: string; caption: string | null; position: number } =>
+        Boolean(b.imageUrl),
+    ),
+  };
+}
+
+export async function addAdminBannerImage(input: { imageRef: string; caption?: string | null }) {
+  const admin = await requireAppAdminUser();
+  const imageRef = input.imageRef.trim();
+  if (imageRef.startsWith("storage:post-images/")) {
+    const expectedPrefix = `storage:post-images/${admin.id}/`;
+    const relativePath = imageRef.slice("storage:post-images/".length);
+    const segments = relativePath.split("/");
+    if (
+      !imageRef.startsWith(expectedPrefix) ||
+      segments.some((part) => !part || part === "." || part === "..")
+    ) {
+      throw new Error("That uploaded banner image reference isn't valid.");
+    }
+  } else {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(imageRef);
+    } catch {
+      throw new Error("Banner image reference isn't valid.");
+    }
+    if (parsedUrl.protocol !== "https:") {
+      throw new Error("Banner image URLs must use HTTPS.");
+    }
+  }
+
+  const { data: lockRows, error: lockErr } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .select("lock_key, completed_by, completed_at");
+
+  if (lockErr) throw new Error(lockErr.message);
+
+  const existingBanners = (lockRows ?? [])
+    .map((row) => parseBannerLockRow(row))
+    .filter((b): b is NonNullable<ReturnType<typeof parseBannerLockRow>> => b !== null);
+
+  if (existingBanners.length >= 20) {
+    throw new Error("You can keep up to 20 banner images.");
+  }
+
+  const maxPosition = existingBanners.reduce((max, b) => Math.max(max, b.position), -1);
+  const id = randomBytes(16)
+    .toString("hex")
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+  const now = new Date().toISOString();
+  const caption = input.caption?.trim().slice(0, 140) || null;
+  const lockKey = `${BANNER_LOCK_PREFIX}${JSON.stringify({
+    id,
+    imageRef,
+    caption,
+    position: maxPosition + 1,
+  })}`;
+
+  const { error: insertErr } = await supabaseAdmin.from("system_bootstrap_locks").insert({
+    lock_key: lockKey,
+    completed_by: admin.id,
+    completed_at: now,
+  });
+
+  if (insertErr) {
+    throw new Error("Could not save banner image. Please try again.");
+  }
+
+  return { ok: true, id };
+}
+
+export async function deleteAdminBannerImage(input: { bannerId: string }) {
+  await requireAppAdminUser();
+
+  const { data: lockRows, error: lockErr } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .select("lock_key, completed_by, completed_at");
+
+  if (lockErr) throw new Error(lockErr.message);
+
+  const match = (lockRows ?? [])
+    .map((row) => parseBannerLockRow(row))
+    .find((b) => b?.id === input.bannerId);
+
+  if (!match) {
+    throw new Error("Banner image not found.");
+  }
+
+  const { error: delErr } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .delete()
+    .eq("lock_key", match.lockKey);
+
+  if (delErr) {
+    throw new Error("Could not remove banner image.");
+  }
+
+  if (match.imageRef.startsWith("storage:post-images/")) {
+    const relativePath = match.imageRef.slice("storage:post-images/".length);
+    if (relativePath) {
+      await supabaseAdmin.storage
+        .from("post-images")
+        .remove([relativePath])
+        .catch(() => undefined);
+    }
+  }
+
+  return { ok: true };
+}
+
+export async function moveAdminBannerImage(input: { bannerId: string; direction: "up" | "down" }) {
+  const admin = await requireAppAdminUser();
+
+  const { data: lockRows, error: lockErr } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .select("lock_key, completed_by, completed_at");
+
+  if (lockErr) throw new Error(lockErr.message);
+
+  const banners = (lockRows ?? [])
+    .map((row) => parseBannerLockRow(row))
+    .filter((b): b is NonNullable<ReturnType<typeof parseBannerLockRow>> => b !== null)
+    .sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt));
+
+  const idx = banners.findIndex((b) => b.id === input.bannerId);
+  if (idx === -1) throw new Error("Banner image not found.");
+  const targetIdx = input.direction === "up" ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= banners.length) {
+    return { ok: true };
+  }
+
+  const reordered = [...banners];
+  const [moved] = reordered.splice(idx, 1);
+  if (!moved) return { ok: true };
+  reordered.splice(targetIdx, 0, moved);
+
+  for (let i = 0; i < reordered.length; i++) {
+    const item = reordered[i];
+    if (!item || item.position === i) continue;
+    const newLockKey = `${BANNER_LOCK_PREFIX}${JSON.stringify({
+      id: item.id,
+      imageRef: item.imageRef,
+      caption: item.caption,
+      position: i,
+    })}`;
+    await supabaseAdmin.from("system_bootstrap_locks").delete().eq("lock_key", item.lockKey);
+    const { error: insErr } = await supabaseAdmin.from("system_bootstrap_locks").insert({
+      lock_key: newLockKey,
+      completed_by: item.completedBy ?? admin.id,
+      completed_at: item.createdAt,
+    });
+    if (insErr) throw new Error("Could not reorder banner images.");
+  }
+
+  return { ok: true };
+}
+
+export async function saveAdminBannerInterval(input: { intervalSeconds: number }) {
+  const admin = await requireAppAdminUser();
+  const seconds = Math.round(Number(input.intervalSeconds));
+  if (!Number.isFinite(seconds) || seconds < 2 || seconds > 60) {
+    throw new Error("Banner rotation interval must be between 2 and 60 seconds.");
+  }
+
+  const { data: lockRows, error: lockErr } = await supabaseAdmin
+    .from("system_bootstrap_locks")
+    .select("lock_key");
+
+  if (lockErr) throw new Error(lockErr.message);
+
+  for (const row of lockRows ?? []) {
+    if (row.lock_key.startsWith(BANNER_INTERVAL_PREFIX)) {
+      await supabaseAdmin.from("system_bootstrap_locks").delete().eq("lock_key", row.lock_key);
+    }
+  }
+
+  const { error: insertErr } = await supabaseAdmin.from("system_bootstrap_locks").insert({
+    lock_key: `${BANNER_INTERVAL_PREFIX}${seconds}`,
+    completed_by: admin.id,
+    completed_at: new Date().toISOString(),
+  });
+
+  if (insertErr) {
+    throw new Error("Could not save banner rotation interval.");
+  }
+
+  return { ok: true, intervalSeconds: seconds };
 }
 
 function resolvePublicAppBaseUrl(): string | null {

@@ -238,3 +238,61 @@ export const deleteWithdrawal = createServerFn({ method: "POST" })
       await import("@backend/telegram/admin.server");
     return deleteAssociationWithdrawal(data);
   });
+
+export const addBannerImage = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        imageRef: z.string().trim().min(1).max(2048),
+        caption: z.string().trim().max(140).nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { addAdminBannerImage } =
+      await import("@backend/telegram/admin.server");
+    return addAdminBannerImage(data);
+  });
+
+export const deleteBannerImage = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        bannerId: uuid,
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { deleteAdminBannerImage } =
+      await import("@backend/telegram/admin.server");
+    return deleteAdminBannerImage(data);
+  });
+
+export const moveBannerImage = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        bannerId: uuid,
+        direction: z.enum(["up", "down"]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { moveAdminBannerImage } =
+      await import("@backend/telegram/admin.server");
+    return moveAdminBannerImage(data);
+  });
+
+export const saveBannerInterval = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        intervalSeconds: z.number().int().min(2).max(60),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { saveAdminBannerInterval } =
+      await import("@backend/telegram/admin.server");
+    return saveAdminBannerInterval(data);
+  });
