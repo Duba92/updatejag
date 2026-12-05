@@ -56,7 +56,6 @@ function useAdminMenuVisible() {
 const NAV = [
   { to: "/", key: "nav.home" },
   { to: "/explore", key: "nav.explore" },
-  { to: "/experiences", key: "nav.experiences" },
 ] as const;
 
 export function LangToggle({ className }: { className?: string }) {

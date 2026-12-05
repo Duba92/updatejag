@@ -8,6 +8,7 @@ import {
   HeartHandshake,
   Landmark,
   Lock,
+  PenLine,
   Quote,
   ShieldCheck,
   Sprout,
@@ -285,7 +286,7 @@ function About() {
       </section>
 
       <section className="space-y-6 border-t pt-8">
-        <div id="guidelines" className="rounded-xl border bg-card p-6">
+        <div id="guidelines" className="rounded-xl border bg-card p-6 sm:p-8">
           <div className="mb-3 flex items-center gap-2 text-brand">
             <ShieldCheck className="h-5 w-5" />
             <h2 className="text-xl font-bold text-foreground">
@@ -298,6 +299,45 @@ function About() {
             <li>{t("about.g3")}</li>
             <li>{t("about.g4")}</li>
           </ul>
+
+          <div className="mt-6 border-t pt-6">
+            <h3 className="text-lg font-bold text-foreground">
+              {t("how.title")}
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("about.howLead")}
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {(
+                [
+                  { i: PenLine, tk: "how.step1.t", dk: "how.step1.d" },
+                  { i: BookOpen, tk: "how.step2.t", dk: "how.step2.d" },
+                  { i: HeartHandshake, tk: "how.step3.t", dk: "how.step3.d" },
+                  { i: Sprout, tk: "how.step4.t", dk: "how.step4.d" },
+                ] as const
+              ).map(({ i: Icon, tk, dk }, n) => (
+                <div
+                  key={tk}
+                  className="flex items-start gap-3 rounded-xl border bg-background p-4"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
+                      {t("how.step")} {n + 1}
+                    </p>
+                    <p className="font-display text-base font-bold leading-snug text-foreground">
+                      {t(tk)}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                      {t(dk)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div id="privacy" className="rounded-xl border bg-card p-6 sm:p-8">

@@ -5,27 +5,20 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   ArrowRight,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   Copy,
   CreditCard,
   ExternalLink,
-  HeartHandshake,
-  PenLine,
-  PlayCircle,
-  Sprout,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
-import { YouTubeEmbed } from "@/components/jag/YouTubeEmbed";
 import { postsQuery } from "@/lib/posts";
-import { POST_CATEGORIES } from "@/lib/constants";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { getPublicBanners, getPublicDonationInfo } from "@/lib/app.functions";
-import { translateCategory, useLang } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import hero from "@/assets/jag-students-banner.png";
 
@@ -84,7 +77,7 @@ function Section({
 }
 
 function Index() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const { user, ready } = useAuth();
   const [donateOpen, setDonateOpen] = useState(false);
   const [bannerIndex, setBannerIndex] = useState(0);
@@ -143,13 +136,6 @@ function Index() {
   });
   const featured = posts?.filter((p) => p.featured) ?? [];
   const latest = posts?.slice(0, 6) ?? [];
-  const videos = posts?.filter((p) => p.youtube_id).slice(0, 2) ?? [];
-  const trending = [...(posts ?? [])]
-    .sort(
-      (a, b) =>
-        b.view_count + b.likeCount * 5 - (a.view_count + a.likeCount * 5),
-    )
-    .slice(0, 5);
 
   return (
     <div>
@@ -236,7 +222,10 @@ function Index() {
                   className="h-11 rounded-md"
                   asChild
                 >
-                  <Link to="/experiences">
+                  <Link
+                    to="/explore"
+                    search={{ q: "", tab: "all", sort: "latest" }}
+                  >
                     {t("hero.explore")} <ArrowRight />
                   </Link>
                 </Button>
@@ -458,91 +447,6 @@ function Index() {
             {t("empty.posts")}
           </p>
         )}
-      </Section>
-
-      <section className="mx-auto mt-20 max-w-6xl px-4">
-        <div className="rounded-[2rem] bg-secondary p-6 md:p-12">
-          <h2 className="text-2xl font-bold md:text-3xl">{t("how.title")}</h2>
-          <div className="mt-6 grid grid-cols-2 gap-5 md:mt-8 lg:grid-cols-4">
-            {(
-              [
-                { i: PenLine, tk: "how.step1.t", dk: "how.step1.d" },
-                { i: BookOpen, tk: "how.step2.t", dk: "how.step2.d" },
-                { i: HeartHandshake, tk: "how.step3.t", dk: "how.step3.d" },
-                { i: Sprout, tk: "how.step4.t", dk: "how.step4.d" },
-              ] as const
-            ).map(({ i: Icon, tk, dk }, n) => (
-              <div key={tk}>
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <p className="mt-4 text-xs font-bold text-brand">
-                  {t("how.step")} {n + 1}
-                </p>
-                <p className="font-display text-base font-bold leading-snug md:text-lg">
-                  {t(tk)}
-                </p>
-                <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
-                  {t(dk)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {videos[0]?.youtube_id && (
-        <Section title={t("section.watch")}>
-          <div className="max-w-3xl">
-            <YouTubeEmbed id={videos[0].youtube_id} title={videos[0].title} />
-            <Link
-              to="/posts/$id"
-              params={{ id: videos[0].id }}
-              className="mt-2 block font-semibold hover:text-brand"
-            >
-              {videos[0].title}
-            </Link>
-          </div>
-        </Section>
-      )}
-
-      {trending.length > 0 && (
-        <Section title={t("section.trending")}>
-          <ol className="divide-y rounded-3xl border bg-card">
-            {trending.map((p, i) => (
-              <li key={p.id}>
-                <Link
-                  to="/posts/$id"
-                  params={{ id: p.id }}
-                  className="flex items-center gap-4 p-4 hover:bg-secondary"
-                >
-                  <span className="font-display text-2xl font-extrabold text-brand/40">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="flex-1 font-semibold">{p.title}</span>
-                  <span className="hidden text-xs text-muted-foreground sm:block">
-                    {translateCategory(p.category, lang)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-
-      <Section title={t("section.categories")}>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-          {POST_CATEGORIES.map((c) => (
-            <Link
-              key={c}
-              to="/experiences"
-              search={{ category: c }}
-              className="shrink-0 rounded-full border bg-card px-4 py-2.5 text-sm font-medium hover:border-brand hover:text-brand"
-            >
-              {translateCategory(c, lang)}
-            </Link>
-          ))}
-        </div>
       </Section>
     </div>
   );

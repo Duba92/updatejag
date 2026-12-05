@@ -35,7 +35,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const { user, ready, error: authError, refresh } = useAuth();
-  const { t } = useLang();
+  const { t, setLang } = useLang();
   const navigate = useNavigate();
   const register = useServerFn(registerAppUser);
   const signIn = useServerFn(signInAppUser);
@@ -48,6 +48,10 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setLang("en");
+  }, [setLang]);
 
   useEffect(() => {
     if (!ready || !user) return;
@@ -76,9 +80,11 @@ function AuthPage() {
             password,
           },
         });
+        setLang("en");
         toast.success(t("auth.welcomeToast"));
       } else {
         await signIn({ data: phoneCredentials(phone, password) });
+        setLang("en");
       }
       await refresh();
     } catch (error) {

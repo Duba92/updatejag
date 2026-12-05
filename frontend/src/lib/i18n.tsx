@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -721,6 +722,10 @@ const dict = {
     om: "Dubbii jibbaa, rakkisuu, spam ykn wanta qormaata sobaan darbuuf gargaaru hin maxxansin.",
     en: "No hate speech, harassment, spam or exam cheating material.",
   },
+  "about.howLead": {
+    om: "Hawaasa JAG keessatti hirmaachuuf tarkaanfiiwwan ifaa arfan kana hordofi:",
+    en: "Follow these four clear steps to participate and help others in the JAG community:",
+  },
   "about.portraitAlt": {
     om: "Suuraa yaadannoo Kumaalaa Jaatanii Alii Tandhuu (Shaalaqaa)",
     en: "Commemorative portrait of Major (Shaalaqaa) Jatani Ali Tandhu",
@@ -1101,25 +1106,27 @@ type LangCtx = {
   t: (k: TKey) => string;
 };
 const Ctx = createContext<LangCtx>({
-  lang: "om",
+  lang: "en",
   setLang: () => {},
-  t: (k) => dict[k].om,
+  t: (k) => dict[k].en,
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("om");
+  const [lang, setLangState] = useState<Lang>("en");
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === "om" || saved === "en") {
       setLangState(saved);
       document.documentElement.lang = saved;
+    } else {
+      document.documentElement.lang = "en";
     }
   }, []);
-  const setLang = (l: Lang) => {
+  const setLang = useCallback((l: Lang) => {
     setLangState(l);
     window.localStorage.setItem(STORAGE_KEY, l);
     document.documentElement.lang = l;
-  };
+  }, []);
   const t = (k: TKey) => dict[k][lang];
   return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
 }

@@ -146,8 +146,13 @@ function PostPage() {
       <BackButton fallbackTo="/" />
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <Link
-          to="/experiences"
-          search={{ category: post.category }}
+          to="/explore"
+          search={{
+            q: "",
+            tab: "all",
+            sort: "latest",
+            category: post.category,
+          }}
           className="rounded-full bg-accent px-3 py-1 font-semibold text-accent-foreground"
         >
           {translateCategory(post.category, lang)}
