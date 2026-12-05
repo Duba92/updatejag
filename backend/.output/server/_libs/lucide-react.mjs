@@ -135,12 +135,51 @@ var ArrowDownToLine = createLucideIcon("arrow-down-to-line", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ArrowDown = createLucideIcon("arrow-down", [["path", {
+	d: "M12 5v14",
+	key: "s699le"
+}], ["path", {
+	d: "m19 12-7 7-7-7",
+	key: "1idqje"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ArrowLeft = createLucideIcon("arrow-left", [["path", {
+	d: "m12 19-7-7 7-7",
+	key: "1l729n"
+}], ["path", {
+	d: "M19 12H5",
+	key: "x3x0zl"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ArrowRight = createLucideIcon("arrow-right", [["path", {
 	d: "M5 12h14",
 	key: "1ays0h"
 }], ["path", {
 	d: "m12 5 7 7-7 7",
 	key: "xquz4c"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ArrowUp = createLucideIcon("arrow-up", [["path", {
+	d: "m5 12 7-7 7 7",
+	key: "hav0vg"
+}], ["path", {
+	d: "M12 19V5",
+	key: "x0mq9r"
 }]]);
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -693,6 +732,37 @@ var ImagePlus = createLucideIcon("image-plus", [
 		cy: "9",
 		r: "2",
 		key: "af1f0g"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Images = createLucideIcon("images", [
+	["path", {
+		d: "m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",
+		key: "9kzy35"
+	}],
+	["path", {
+		d: "M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",
+		key: "1t0f0t"
+	}],
+	["circle", {
+		cx: "13",
+		cy: "7",
+		r: "1",
+		fill: "currentColor",
+		key: "1obus6"
+	}],
+	["rect", {
+		x: "8",
+		y: "2",
+		width: "14",
+		height: "14",
+		rx: "2",
+		key: "1gvhby"
 	}]
 ]);
 /**
@@ -1318,4 +1388,4 @@ var Youtube = createLucideIcon("youtube", [["path", {
 	key: "1jp15x"
 }]]);
 //#endregion
-export { ChevronLeft as $, KeyRound as A, EyeOff as B, LogOut as C, ListOrdered as D, List as E, Heart as F, Compass as G, Download as H, HeartHandshake as I, CirclePlay as J, Circle as K, Heading2 as L, Image as M, ImagePlus as N, Link2 as O, House as P, ChevronRight as Q, GraduationCap as R, MessageCircle as S, LoaderCircle as T, CreditCard as U, ExternalLink as V, Copy as W, CircleAlert as X, CircleCheck as Y, ChevronUp as Z, Plus as _, User as a, Bookmark as at, PenLine as b, Trash2 as c, Bell as ct, ShieldCheck as d, ArrowRight as dt, ChevronDown as et, Share2 as f, ArrowDownToLine as ft, Quote as g, Search as h, Users as i, Building2 as it, Italic as j, Landmark as k, SquarePen as l, BellRing as lt, Send as m, X as n, Camera as nt, Unlink as o, BookOpen as ot, Settings as p, CircleX as q, Wallet as r, CalendarRange as rt, TriangleAlert as s, Bold as st, Youtube as t, Check as tt, Sprout as u, Award as ut, Play as v, Lock as w, MessageSquare as x, Pencil as y, Eye as z };
+export { ChevronRight as $, KeyRound as A, Eye as B, LogOut as C, ListOrdered as D, List as E, House as F, Copy as G, ExternalLink as H, Heart as I, CircleX as J, Compass as K, HeartHandshake as L, Image as M, Images as N, Link2 as O, ImagePlus as P, ChevronUp as Q, Heading2 as R, MessageCircle as S, LoaderCircle as T, Download as U, EyeOff as V, CreditCard as W, CircleCheck as X, CirclePlay as Y, CircleAlert as Z, Plus as _, User as a, Building2 as at, PenLine as b, Trash2 as c, Bold as ct, ShieldCheck as d, Award as dt, ChevronLeft as et, Share2 as f, ArrowUp as ft, Quote as g, ArrowDownToLine as gt, Search as h, ArrowDown as ht, Users as i, CalendarRange as it, Italic as j, Landmark as k, SquarePen as l, Bell as lt, Send as m, ArrowLeft as mt, X as n, Check as nt, Unlink as o, Bookmark as ot, Settings as p, ArrowRight as pt, Circle as q, Wallet as r, Camera as rt, TriangleAlert as s, BookOpen as st, Youtube as t, ChevronDown as tt, Sprout as u, BellRing as ut, Play as v, Lock as w, MessageSquare as x, Pencil as y, GraduationCap as z };

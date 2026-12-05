@@ -2,7 +2,7 @@ import { o as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "./@floating-ui/react-dom+[...].mjs";
 import { s as require_jsx_runtime } from "./@radix-ui/react-collection+[...].mjs";
 import { a as noop, i as notifyManager, n as MutationObserver, o as shouldThrowError, r as QueryObserver } from "./tanstack__query-core.mjs";
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js
 var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var IsRestoringContext = import_react.createContext(false);
 /**
@@ -14,7 +14,7 @@ var IsRestoringContext = import_react.createContext(false);
 var useIsRestoring = () => import_react.useContext(IsRestoringContext);
 IsRestoringContext.Provider;
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js
 var import_jsx_runtime = require_jsx_runtime();
 /**
 * The context that `useQueryClient` reads from. `QueryClientProvider` is the normal way to set it.
@@ -65,7 +65,7 @@ var QueryClientProvider = ({ client, children }) => {
 	});
 };
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js
 /**
 * Creates the value shared through the boundary's context, which tracks whether a reset was
 * requested.
@@ -126,7 +126,7 @@ var QueryErrorResetBoundaryContext = import_react.createContext(createValue());
 */
 var useQueryErrorResetBoundary = () => import_react.useContext(QueryErrorResetBoundaryContext);
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js
 /**
 * Turns off `retryOnMount` for a query that throws its errors (with `suspense` or `throwOnError`),
 * unless the error boundary has been reset, so a remount doesn't retry the failed query before the
@@ -163,7 +163,7 @@ var getHasError = ({ result, errorResetBoundary, throwOnError, query, suspense }
 	return result.isError && !errorResetBoundary.isReset() && !result.isFetching && query && (suspense && result.data === void 0 || shouldThrowError(throwOnError, [result.error, query]));
 };
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/suspense.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/suspense.js
 /**
 * Raises `staleTime` and a numeric `gcTime` to at least 1000ms when `suspense` is enabled, so a
 * component that remounts after suspending doesn't refetch right away or find the query garbage
@@ -198,7 +198,7 @@ var fetchOptimistic = (defaultedOptions, observer, errorResetBoundary) => observ
 	errorResetBoundary.clearReset();
 });
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js
 /**
 * Base implementation shared by `useQuery`, `useInfiniteQuery`, `useSuspenseQuery`, and
 * `useSuspenseInfiniteQuery`.
@@ -245,17 +245,17 @@ function useBaseQuery(options, Observer, queryClient) {
 	return !defaultedOptions.notifyOnChangeProps ? observer.trackResult(result) : result;
 }
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/useQuery.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/useQuery.js
 function useQuery(options, queryClient) {
 	return useBaseQuery(options, QueryObserver, queryClient);
 }
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/queryOptions.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/queryOptions.js
 function queryOptions(options) {
 	return options;
 }
 //#endregion
-//#region ../node_modules/.bun/@tanstack+react-query@5.108.4+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/useMutation.js
+//#region ../node_modules/.bun/@tanstack+react-query@5.108.5+adfdc4fce95a09e5/node_modules/@tanstack/react-query/build/modern/useMutation.js
 /**
 * Unlike queries, mutations are typically used to create/update/delete data or perform server side-effects.
 * `useMutation` is the hook for that.

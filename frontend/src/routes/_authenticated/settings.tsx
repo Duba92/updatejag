@@ -151,7 +151,7 @@ function Settings() {
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pwForm.newPassword.length < 8) {
+    if (pwForm.newPassword.length < 4) {
       return void toast.error(t("pw.tooShort"));
     }
     if (pwForm.newPassword !== pwForm.confirmPassword) {
@@ -465,7 +465,7 @@ function Settings() {
                 id="new-pw"
                 type="password"
                 required
-                minLength={8}
+                minLength={4}
                 maxLength={128}
                 autoComplete="new-password"
                 value={pwForm.newPassword}
@@ -480,7 +480,7 @@ function Settings() {
                 id="confirm-pw"
                 type="password"
                 required
-                minLength={8}
+                minLength={4}
                 maxLength={128}
                 autoComplete="new-password"
                 value={pwForm.confirmPassword}

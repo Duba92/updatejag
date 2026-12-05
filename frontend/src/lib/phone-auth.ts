@@ -19,11 +19,28 @@ export function signupCredentials(
   fullName: string,
   phone: string,
   password: string,
+  university?: string,
+  department?: string,
 ) {
   const name = fullName.trim();
   if (name.length < 2 || name.length > 80)
     throw new Error("Enter a name between 2 and 80 characters.");
-  if (password.length < 8 || password.length > 128)
-    throw new Error("Choose a password between 8 and 128 characters.");
-  return { ...phoneCredentials(phone, password), fullName: name };
+  if (university !== undefined) {
+    const univ = university.trim();
+    if (univ.length < 2 || univ.length > 120)
+      throw new Error("Enter your university.");
+  }
+  if (department !== undefined) {
+    const dept = department.trim();
+    if (dept.length < 2 || dept.length > 120)
+      throw new Error("Enter your department.");
+  }
+  if (password.length < 4 || password.length > 128)
+    throw new Error("Choose a password of at least 4 digits or characters.");
+  return {
+    ...phoneCredentials(phone, password),
+    fullName: name,
+    ...(university !== undefined ? { university: university.trim() } : {}),
+    ...(department !== undefined ? { department: department.trim() } : {}),
+  };
 }

@@ -102,7 +102,7 @@ function ForcePasswordChangeGate() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
-    if (newPassword.length < 8) {
+    if (newPassword.length < 4) {
       setFormError(t("pw.tooShort"));
       return;
     }
@@ -167,7 +167,7 @@ function ForcePasswordChangeGate() {
               id="force-new-pw"
               type="password"
               required
-              minLength={8}
+              minLength={4}
               maxLength={128}
               autoComplete="new-password"
               value={newPassword}
@@ -180,7 +180,7 @@ function ForcePasswordChangeGate() {
               id="force-confirm-pw"
               type="password"
               required
-              minLength={8}
+              minLength={4}
               maxLength={128}
               autoComplete="new-password"
               value={confirmPassword}

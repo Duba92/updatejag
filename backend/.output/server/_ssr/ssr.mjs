@@ -94,7 +94,7 @@ function renderErrorPage() {
 var serverEntryPromise;
 var websocketPolyfillPromise;
 async function getServerEntry() {
-	if (!serverEntryPromise) serverEntryPromise = import("./server-ww26xd3I.mjs").then((m) => m.default ?? m);
+	if (!serverEntryPromise) serverEntryPromise = import("./server-DPJeM7yJ.mjs").then((m) => m.default ?? m);
 	return serverEntryPromise;
 }
 async function ensureNodeWebSocket() {

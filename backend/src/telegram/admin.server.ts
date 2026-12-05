@@ -1347,9 +1347,9 @@ export async function resetMemberPasswordViaTelegram(input: {
   if (
     customPw !== undefined &&
     customPw.length > 0 &&
-    (customPw.length < 8 || customPw.length > 128)
+    (customPw.length < 4 || customPw.length > 128)
   ) {
-    throw new Error("Temporary password must be between 8 and 128 characters.");
+    throw new Error("Temporary password must be between 4 and 128 characters.");
   }
 
   const [
@@ -1418,8 +1418,8 @@ export async function updateMemberAccountByAdmin(input: {
   }
 
   const cleanPassword = input.newPassword?.trim() ?? "";
-  if (cleanPassword.length > 0 && (cleanPassword.length < 8 || cleanPassword.length > 128)) {
-    throw new Error("Password must be between 8 and 128 characters.");
+  if (cleanPassword.length > 0 && (cleanPassword.length < 4 || cleanPassword.length > 128)) {
+    throw new Error("Password must be between 4 and 128 characters.");
   }
 
   const cleanPhoneInput = input.phone?.trim() ?? "";

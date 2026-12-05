@@ -7,7 +7,9 @@ export type { AppUser } from "@backend/types";
 const signupSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   phone: z.string().regex(/^\+[1-9]\d{7,14}$/),
-  password: z.string().min(8).max(128),
+  university: z.string().trim().min(2).max(120).optional(),
+  department: z.string().trim().min(2).max(120).optional(),
+  password: z.string().min(4).max(128),
 });
 
 const signinSchema = z.object({
@@ -48,7 +50,7 @@ export const changeMyPassword = createServerFn({ method: "POST" })
     z
       .object({
         currentPassword: z.string().min(1).max(128),
-        newPassword: z.string().min(8).max(128),
+        newPassword: z.string().min(4).max(128),
       })
       .parse(input),
   )

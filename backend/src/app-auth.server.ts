@@ -117,6 +117,8 @@ function setSessionCookieAndReturn(token: string, user: AppUser) {
 export async function createAppAccount(input: {
   fullName: string;
   phone: string;
+  university?: string | undefined;
+  department?: string | undefined;
   password: string;
 }): Promise<AppUser> {
   await enforceAuthRateLimit(input.phone);
@@ -136,6 +138,19 @@ export async function createAppAccount(input: {
     console.error("createAppAccount failed", error.message);
     throw new Error("We couldn't create your account. Please try again.");
   }
+
+  const { error: profileErr } = await supabaseAdmin
+    .from("profiles")
+    .update({
+      university: input.university?.trim() || "Haramaya University",
+      department: input.department?.trim() || null,
+      onboarded: true,
+    })
+    .eq("id", data);
+  if (profileErr) {
+    console.error("createAppAccount profile update failed", profileErr.message);
+  }
+
   return setSessionCookieAndReturn(token, {
     id: data,
     phone: input.phone,
@@ -307,8 +322,8 @@ export async function changeMyAppPassword(input: {
   const user = await requireAppSessionUser();
   await consumeRateLimit(`pw_change:${user.id}`, 10);
 
-  if (input.newPassword.length < 8 || input.newPassword.length > 128) {
-    throw new Error("New password must be between 8 and 128 characters.");
+  if (input.newPassword.length < 4 || input.newPassword.length > 128) {
+    throw new Error("New password must be at least 4 characters.");
   }
 
   const { data: account, error } = await supabaseAdmin

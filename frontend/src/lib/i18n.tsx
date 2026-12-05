@@ -224,6 +224,10 @@ const dict = {
   "auth.fullName": { om: "Maqaa guutuu", en: "Full name" },
   "auth.phone": { om: "Lakkoofsa bilbilaa", en: "Phone number" },
   "auth.password": { om: "Jecha iccitii", en: "Password" },
+  "auth.passwordSignup": {
+    om: "Jecha iccitii (lakkoofsa 4)",
+    en: "Password (4 digits)",
+  },
   "auth.createAccount": { om: "Akkaawuntii uumi", en: "Create account" },
   "auth.haveAccount": {
     om: "Miseensa taatee jirtaa? Seeni",
@@ -272,8 +276,8 @@ const dict = {
     en: "New passwords do not match.",
   },
   "pw.tooShort": {
-    om: "Jechi iccitii haaraan yoo xiqqaate arfii 8 qabaachuu qaba.",
-    en: "New password must be at least 8 characters.",
+    om: "Jechi iccitii haaraan yoo xiqqaate arfii/lakkoofsa 4 qabaachuu qaba.",
+    en: "New password must be at least 4 characters.",
   },
   "pw.updated": {
     om: "Jechi iccitii kee milkaa'inaan jijjiirameera.",

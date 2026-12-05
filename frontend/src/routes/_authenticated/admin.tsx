@@ -1964,7 +1964,7 @@ function AdminDashboardPage() {
                                   e.preventDefault();
                                   if (
                                     editMemberForm.newPassword.trim() &&
-                                    editMemberForm.newPassword.trim().length < 8
+                                    editMemberForm.newPassword.trim().length < 4
                                   ) {
                                     toast.error(t("pw.tooShort"));
                                     return;
@@ -2120,7 +2120,7 @@ function AdminDashboardPage() {
                                     id={`edit-pw-${member.id}`}
                                     type="password"
                                     autoComplete="new-password"
-                                    minLength={8}
+                                    minLength={4}
                                     maxLength={128}
                                     value={editMemberForm.newPassword}
                                     onChange={(e) =>

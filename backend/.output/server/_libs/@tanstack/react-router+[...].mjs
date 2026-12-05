@@ -4950,6 +4950,11 @@ function RouterProvider({ router, ...rest }) {
 	});
 }
 //#endregion
+//#region ../node_modules/.bun/@tanstack+react-router@1.170.41+52549609e983cf30/node_modules/@tanstack/react-router/dist/esm/useCanGoBack.js
+function useCanGoBack() {
+	return useRouter().stores.location.get().state.__TSR_index !== 0;
+}
+//#endregion
 //#region ../node_modules/.bun/@tanstack+react-router@1.170.41+52549609e983cf30/node_modules/@tanstack/react-router/dist/esm/Asset.js
 var noopScriptHandler = () => {};
 function setScriptAttrs(script, attrs) {
@@ -14629,4 +14634,4 @@ var renderRouterToStream = async ({ request, router, responseHeaders, children }
 	}
 };
 //#endregion
-export { redirect as _, RouterProvider as a, lazyRouteComponent as c, Link as d, useNavigate as f, isRedirect as g, useRouter as h, HeadContent as i, createFileRoute as l, require_shim as m, defineHandlerCallback as n, createRouter as o, require_with_selector as p, Scripts as r, Outlet as s, renderRouterToStream as t, createRootRouteWithContext as u };
+export { isRedirect as _, useCanGoBack as a, Outlet as c, createRootRouteWithContext as d, Link as f, useRouter as g, require_shim as h, HeadContent as i, lazyRouteComponent as l, require_with_selector as m, defineHandlerCallback as n, RouterProvider as o, useNavigate as p, Scripts as r, createRouter as s, renderRouterToStream as t, createFileRoute as u, redirect as v };

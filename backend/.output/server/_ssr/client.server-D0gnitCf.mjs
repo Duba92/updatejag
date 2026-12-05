@@ -1,5 +1,5 @@
-import { t as createMockSupabaseAdminClient } from "./mock.server-C399vdnN.mjs";
 import { t as createClient } from "../_libs/supabase__supabase-js.mjs";
+import { t as createMockSupabaseAdminClient } from "./mock.server-C399vdnN.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/client.server-D0gnitCf.js
 function isNewSupabaseApiKey(value) {
 	return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");

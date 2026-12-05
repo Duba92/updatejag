@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -42,6 +41,8 @@ function AuthPage() {
   const signIn = useServerFn(signInAppUser);
   const [phone, setPhone] = useState("");
   const [fullName, setFullName] = useState("");
+  const [university, setUniversity] = useState("Haramaya University");
+  const [department, setDepartment] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"signup" | "signin">("signup");
   const [showPassword, setShowPassword] = useState(false);
@@ -50,33 +51,7 @@ function AuthPage() {
 
   useEffect(() => {
     if (!ready || !user) return;
-    let active = true;
-    const loadProfile = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("onboarded")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (!active) return;
-        if (error) {
-          setFormError("We couldn't load your profile. Please try again.");
-          return;
-        }
-        navigate({ to: data?.onboarded ? "/" : "/settings" });
-      } catch (error) {
-        if (active)
-          setFormError(
-            error instanceof Error
-              ? error.message
-              : "We couldn't load your profile. Please try again.",
-          );
-      }
-    };
-    void loadProfile();
-    return () => {
-      active = false;
-    };
+    navigate({ to: "/" });
   }, [ready, user, navigate]);
 
   const submit = async (e: React.FormEvent) => {
@@ -85,9 +60,21 @@ function AuthPage() {
     setFormError("");
     try {
       if (mode === "signup") {
-        const creds = signupCredentials(fullName, phone, password);
+        const creds = signupCredentials(
+          fullName,
+          phone,
+          password,
+          university,
+          department,
+        );
         await register({
-          data: { fullName: creds.fullName, phone: creds.phone, password },
+          data: {
+            fullName: creds.fullName,
+            phone: creds.phone,
+            university: creds.university,
+            department: creds.department,
+            password,
+          },
         });
         toast.success(t("auth.welcomeToast"));
       } else {
@@ -114,42 +101,92 @@ function AuthPage() {
         </p>
         <form onSubmit={submit} className="mt-4 space-y-3">
           {mode === "signup" && (
-            <div className="space-y-2">
-              <Label htmlFor="full-name">{t("auth.fullName")}</Label>
-              <Input
-                id="full-name"
-                autoComplete="name"
-                required
-                maxLength={80}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="h-12"
-              />
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="full-name">{t("auth.fullName")}</Label>
+                <Input
+                  id="full-name"
+                  autoComplete="name"
+                  required
+                  maxLength={80}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="h-12"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">{t("auth.phone")}</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  placeholder="09 1234 5678"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="h-12"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="university">{t("settings.university")}</Label>
+                <Input
+                  id="university"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  placeholder="e.g. Haramaya University"
+                  value={university}
+                  onChange={(e) => setUniversity(e.target.value)}
+                  className="h-12"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="department">{t("settings.department")}</Label>
+                <Input
+                  id="department"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  placeholder="e.g. Software Engineering"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="h-12"
+                />
+              </div>
             </div>
           )}
-          <Label htmlFor="phone">{t("auth.phone")}</Label>
-          <Input
-            id="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            required
-            placeholder="09 1234 5678"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="h-12"
-          />
-          <Label htmlFor="password">{t("auth.password")}</Label>
+          {mode === "signin" && (
+            <>
+              <Label htmlFor="phone">{t("auth.phone")}</Label>
+              <Input
+                id="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                placeholder="09 1234 5678"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="h-12"
+              />
+            </>
+          )}
+          <Label htmlFor="password">
+            {mode === "signup" ? t("auth.passwordSignup") : t("auth.password")}
+          </Label>
           <div className="relative">
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
+              inputMode={mode === "signup" ? "numeric" : undefined}
               autoComplete={
                 mode === "signup" ? "new-password" : "current-password"
               }
               required
-              minLength={mode === "signup" ? 8 : undefined}
+              minLength={mode === "signup" ? 4 : undefined}
               maxLength={128}
+              placeholder={mode === "signup" ? "1234" : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="h-12 pr-12"

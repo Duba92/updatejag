@@ -2,29 +2,35 @@ import { describe, expect, it } from "vitest";
 import { phoneCredentials, signupCredentials, toE164 } from "./phone-auth";
 
 describe("phone and password accounts", () => {
-  it("joins with full name, phone and password without an email", () => {
+  it("joins with full name, phone, university, department and 4-digit password", () => {
     expect(
-      signupCredentials("  Student Name  ", "0912345678", "example-password"),
+      signupCredentials(
+        "  Student Name  ",
+        "0912345678",
+        "1234",
+        "  Haramaya University ",
+        " Software Engineering ",
+      ),
     ).toEqual({
       phone: "+251912345678",
-      password: "example-password",
+      password: "1234",
       fullName: "Student Name",
+      university: "Haramaya University",
+      department: "Software Engineering",
     });
   });
   it("signs in using only phone and password", () => {
-    expect(phoneCredentials("0912345678", "example-password")).toEqual({
+    expect(phoneCredentials("0912345678", "1234")).toEqual({
       phone: "+251912345678",
-      password: "example-password",
+      password: "1234",
     });
   });
   it("requires a full name to join", () => {
-    expect(() =>
-      signupCredentials("  ", "0912345678", "example-password"),
-    ).toThrow();
+    expect(() => signupCredentials("  ", "0912345678", "1234")).toThrow();
   });
-  it("requires signup passwords to be at least eight characters", () => {
+  it("requires signup passwords to be at least four characters", () => {
     expect(() =>
-      signupCredentials("Student Name", "0912345678", "short"),
+      signupCredentials("Student Name", "0912345678", "123"),
     ).toThrow();
   });
   it("caps passwords at 128 characters", () => {
