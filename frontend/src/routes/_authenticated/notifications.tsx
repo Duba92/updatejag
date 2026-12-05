@@ -12,6 +12,7 @@ import {
 } from "@/lib/app.functions";
 import { resolveMediaUrl } from "@/lib/media";
 import { UserAvatar } from "@/components/jag/UserAvatar";
+import { BackButton } from "@/components/jag/BackButton";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
@@ -76,6 +77,7 @@ function Notifications() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
+      <BackButton fallbackTo="/" />
       <h1 className="text-3xl font-extrabold">{t("notifications.title")}</h1>
       {isLoading ? (
         <div className="mt-6 h-40 animate-pulse rounded-3xl bg-muted" />

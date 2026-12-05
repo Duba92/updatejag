@@ -7,6 +7,7 @@ import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
 import { postsQuery } from "@/lib/posts";
 import { POST_CATEGORIES } from "@/lib/constants";
 import { translateCategory, useLang } from "@/lib/i18n";
+import { BackButton } from "@/components/jag/BackButton";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -90,6 +91,7 @@ function Explore() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
+      <BackButton fallbackTo="/" />
       <h1 className="text-2xl font-extrabold md:text-4xl">
         {t("explore.title")}
       </h1>

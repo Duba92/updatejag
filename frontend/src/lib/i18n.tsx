@@ -95,6 +95,7 @@ const dict = {
   },
 
   "nav.home": { om: "Fuula Duraa", en: "Home" },
+  "nav.back": { om: "Duubatti", en: "Back" },
   "nav.explore": { om: "Qoradhu", en: "Explore" },
   "nav.experiences": { om: "Muuxannoo", en: "Experiences" },
   "nav.create": { om: "Uumi", en: "Create" },
@@ -786,10 +787,6 @@ const dict = {
     om: "Beeksisa Telegram",
     en: "Telegram Notifications",
   },
-  "admin.kpiPaidUnpaid": {
-    om: "Mirkanaa'e & Hin Kaffalin",
-    en: "Confirmed & Unpaid",
-  },
   "admin.kpiPaid": {
     om: "Mirkanaa'e",
     en: "Confirmed",
@@ -799,8 +796,8 @@ const dict = {
     en: "Unpaid",
   },
   "admin.kpiBalance": {
-    om: "Haftee Maallaqaa (ETB)",
-    en: "Balance (ETB)",
+    om: "Haftee Maallaqaa",
+    en: "Balance",
   },
   "admin.kpiTotalPaid": {
     om: "Waliigala Kaffalame",

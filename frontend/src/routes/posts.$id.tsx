@@ -23,6 +23,7 @@ import { Gallery } from "@/components/jag/Gallery";
 import { YouTubeEmbed } from "@/components/jag/YouTubeEmbed";
 import { Comments } from "@/components/jag/Comments";
 import { UserAvatar } from "@/components/jag/UserAvatar";
+import { BackButton } from "@/components/jag/BackButton";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/posts/$id")({
@@ -124,6 +125,7 @@ function PostPage() {
   if (!post)
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
+        <BackButton fallbackTo="/" className="mb-6" />
         <h1 className="text-2xl font-bold">{t("post.unavailableTitle")}</h1>
         <p className="mt-2 text-muted-foreground">
           {t("post.unavailableDesc")}
@@ -141,6 +143,7 @@ function PostPage() {
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-6 md:py-14">
+      <BackButton fallbackTo="/" />
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <Link
           to="/experiences"

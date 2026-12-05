@@ -10,6 +10,7 @@ import { bookmarksQuery, myDraftsQuery, postsQuery } from "@/lib/posts";
 import { Button } from "@/components/ui/button";
 import { PostCard } from "@/components/jag/PostCard";
 import { UserAvatar } from "@/components/jag/UserAvatar";
+import { BackButton } from "@/components/jag/BackButton";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/profile/$id")({
@@ -69,9 +70,12 @@ function Profile() {
     );
   if (!profile)
     return (
-      <p className="py-24 text-center text-muted-foreground">
-        {t("profile.notFound")}
-      </p>
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        <BackButton fallbackTo="/" />
+        <p className="py-20 text-center text-muted-foreground">
+          {t("profile.notFound")}
+        </p>
+      </div>
     );
 
   const list =
@@ -95,6 +99,7 @@ function Profile() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <BackButton fallbackTo="/" />
       <div className="flex flex-col gap-6 rounded-[2rem] bg-secondary p-6 md:flex-row md:items-center md:p-10">
         <UserAvatar
           name={profile.full_name || "Student"}

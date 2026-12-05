@@ -11,6 +11,7 @@ import { phoneCredentials, signupCredentials } from "@/lib/phone-auth";
 import { registerAppUser, signInAppUser } from "@/lib/auth.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Eye, EyeOff } from "lucide-react";
+import { BackButton } from "@/components/jag/BackButton";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -104,6 +105,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-[80vh] place-items-center px-4 pb-28 pt-4 md:pb-12 md:pt-12">
       <div className="w-full min-w-0 max-w-sm py-2 sm:py-6">
+        <BackButton fallbackTo="/" />
         <h1 className="text-2xl font-extrabold">
           {mode === "signup" ? t("auth.join") : t("auth.signinTitle")}
         </h1>

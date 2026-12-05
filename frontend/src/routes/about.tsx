@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { BackButton } from "@/components/jag/BackButton";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -118,6 +119,7 @@ function About() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-12 px-4 py-12 md:py-16">
+      <BackButton fallbackTo="/" className="-mb-6" />
       <header className="grid gap-8 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
         <div className="space-y-4">
           <p className="text-xs font-bold uppercase tracking-wider text-brand">

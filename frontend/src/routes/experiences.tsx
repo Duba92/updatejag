@@ -4,6 +4,7 @@ import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
 import { postsQuery } from "@/lib/posts";
 import { POST_CATEGORIES } from "@/lib/constants";
 import { translateCategory, useLang } from "@/lib/i18n";
+import { BackButton } from "@/components/jag/BackButton";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/experiences")({
@@ -38,6 +39,7 @@ function Experiences() {
   const { data, isLoading } = useQuery(postsQuery({ category, limit: 60 }));
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
+      <BackButton fallbackTo="/" />
       <h1 className="text-2xl font-extrabold md:text-4xl">
         {category ? translateCategory(category, lang) : t("experiences.title")}
       </h1>

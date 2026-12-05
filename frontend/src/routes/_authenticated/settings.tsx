@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/jag/UserAvatar";
+import { BackButton } from "@/components/jag/BackButton";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -195,6 +196,7 @@ function Settings() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
+      <BackButton fallbackTo="/" />
       <h1 className="text-3xl font-extrabold">
         {me?.onboarded ? t("settings.editTitle") : t("settings.welcomeTitle")}
       </h1>
