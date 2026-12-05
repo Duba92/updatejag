@@ -1254,7 +1254,19 @@ function AdminDashboardPage() {
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold">{decl.memberName}</span>
+                            {decl.memberProfileId ? (
+                              <Link
+                                to="/profile/$id"
+                                params={{ id: decl.memberProfileId }}
+                                className="font-bold hover:text-brand hover:underline"
+                              >
+                                {decl.memberName}
+                              </Link>
+                            ) : (
+                              <span className="font-bold">
+                                {decl.memberName}
+                              </span>
+                            )}
                             {decl.telegramUsername && (
                               <span className="text-xs text-muted-foreground">
                                 @{decl.telegramUsername}
@@ -1463,7 +1475,13 @@ function AdminDashboardPage() {
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div>
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <p className="font-bold">{member.fullName}</p>
+                                  <Link
+                                    to="/profile/$id"
+                                    params={{ id: member.id }}
+                                    className="font-bold hover:text-brand hover:underline"
+                                  >
+                                    {member.fullName}
+                                  </Link>
                                   {member.isAdmin && (
                                     <span className="rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
                                       {t("admin.membersAdminBadge")}
@@ -2140,14 +2158,35 @@ function AdminDashboardPage() {
                       className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
                     >
                       <div>
-                        <p className="font-semibold">{sub.displayName}</p>
+                        {sub.profile_id ? (
+                          <Link
+                            to="/profile/$id"
+                            params={{ id: sub.profile_id }}
+                            className="font-semibold hover:text-brand hover:underline"
+                          >
+                            {sub.displayName}
+                          </Link>
+                        ) : (
+                          <p className="font-semibold">{sub.displayName}</p>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           {sub.telegram_username
                             ? `@${sub.telegram_username}`
                             : `TG ID ${sub.telegram_user_id}`}
-                          {sub.profileName
-                            ? ` · Linked to ${sub.profileName}`
-                            : " · Not linked to web profile"}
+                          {sub.profileName && sub.profile_id ? (
+                            <>
+                              {" · Linked to "}
+                              <Link
+                                to="/profile/$id"
+                                params={{ id: sub.profile_id }}
+                                className="font-medium text-foreground hover:text-brand hover:underline"
+                              >
+                                {sub.profileName}
+                              </Link>
+                            </>
+                          ) : (
+                            " · Not linked to web profile"
+                          )}
                         </p>
                       </div>
                       <StatusBadge
@@ -2219,9 +2258,19 @@ function AdminDashboardPage() {
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
                   >
                     <div>
-                      <span className="font-semibold">
-                        {item.subscriberName}
-                      </span>
+                      {item.memberProfileId ? (
+                        <Link
+                          to="/profile/$id"
+                          params={{ id: item.memberProfileId }}
+                          className="font-semibold hover:text-brand hover:underline"
+                        >
+                          {item.subscriberName}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold">
+                          {item.subscriberName}
+                        </span>
+                      )}
                       <span className="ml-2 text-xs text-muted-foreground">
                         {item.semesterName} ·{" "}
                         {item.sent_at.slice(0, 16).replace("T", " ")}

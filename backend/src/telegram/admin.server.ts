@@ -622,6 +622,7 @@ export async function getAdminDashboardData() {
     return {
       ...d,
       memberName: displayName,
+      memberProfileId: d.profile_id ?? sub?.profile_id ?? null,
       telegramUsername: sub?.telegram_username ?? null,
       telegramUserId: sub?.telegram_user_id ?? null,
       semesterName: sem?.name ?? "Unknown Semester",
@@ -757,6 +758,7 @@ export async function getAdminDashboardData() {
     reminderDeliveries: (remindersRes.data ?? []).map((r) => ({
       ...r,
       semesterName: semesterById.get(r.semester_id)?.name ?? "Semester",
+      memberProfileId: subscriberById.get(r.subscriber_id)?.profile_id ?? null,
       subscriberName: subscriberById.get(r.subscriber_id)?.telegram_username
         ? `@${subscriberById.get(r.subscriber_id)?.telegram_username}`
         : (subscriberById.get(r.subscriber_id)?.first_name ?? "Subscriber"),

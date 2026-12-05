@@ -162,35 +162,57 @@ function PostPage() {
         {post.title}
       </h1>
       <div className="mt-6 flex items-center gap-3">
-        <UserAvatar
-          name={authorName(post)}
-          src={post.author?.avatar}
-          className="h-11 w-11"
-        />
-        <div className="flex-1 text-sm">
-          {post.author ? (
-            <Link
-              to="/profile/$id"
-              params={{ id: post.author.id }}
-              className="font-semibold hover:text-brand"
-            >
-              {authorName(post)}
-            </Link>
-          ) : (
-            <span className="font-semibold">{authorName(post)}</span>
-          )}
-          <p className="text-muted-foreground">
-            {[
-              authorDepartment(post),
-              authorSchool(post),
-              new Date(post.created_at).toLocaleDateString(undefined, {
-                dateStyle: "medium",
-              }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
+        {post.author?.id || post.author_id ? (
+          <Link
+            to="/profile/$id"
+            params={{ id: post.author?.id ?? post.author_id }}
+            className="group flex min-w-0 flex-1 items-center gap-3 text-sm"
+          >
+            <UserAvatar
+              name={authorName(post)}
+              src={post.author?.avatar}
+              className="h-11 w-11 transition group-hover:ring-2 group-hover:ring-brand"
+            />
+            <div className="min-w-0 flex-1">
+              <span className="font-semibold group-hover:text-brand group-hover:underline">
+                {authorName(post)}
+              </span>
+              <p className="text-muted-foreground">
+                {[
+                  authorDepartment(post),
+                  authorSchool(post),
+                  new Date(post.created_at).toLocaleDateString(undefined, {
+                    dateStyle: "medium",
+                  }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+          </Link>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-3 text-sm">
+            <UserAvatar
+              name={authorName(post)}
+              src={post.author?.avatar}
+              className="h-11 w-11"
+            />
+            <div className="min-w-0 flex-1">
+              <span className="font-semibold">{authorName(post)}</span>
+              <p className="text-muted-foreground">
+                {[
+                  authorDepartment(post),
+                  authorSchool(post),
+                  new Date(post.created_at).toLocaleDateString(undefined, {
+                    dateStyle: "medium",
+                  }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+          </div>
+        )}
         {isOwner && (
           <div className="flex gap-1">
             <Button

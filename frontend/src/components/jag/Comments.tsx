@@ -130,7 +130,14 @@ function CommentItem({
   const name = c.author?.full_name || "JAG student";
   return (
     <div className="flex gap-3">
-      <UserAvatar name={name} src={c.author?.avatar} className="h-8 w-8" />
+      <Link
+        to="/profile/$id"
+        params={{ id: c.author_id }}
+        aria-label={name}
+        className="shrink-0"
+      >
+        <UserAvatar name={name} src={c.author?.avatar} className="h-8 w-8" />
+      </Link>
       <div className="flex-1">
         <p className="text-sm">
           <Link
