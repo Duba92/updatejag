@@ -201,8 +201,8 @@ const dict = {
   "how.step": { om: "TARKANFII", en: "STEP" },
 
   "footer.desc": {
-    om: "Waldaanna Barattootaa Dhalootaa Jaatanii Alii (JAG) — barattoota Yuunivarsiitii Haramayaaf. Muuxannoon kee nama tokkoof qajeelfama ta'a.",
-    en: "Jatani Ali Generation (JAG) Students Association — Waldeenna Barattootaa Dhaloota Jaatanii Alii. For students of Haramaya University. Your Experience Can Guide Someone.",
+    om: "Waldaanna Barattootaa Dhaloota Jaatanii Alii (JAG)",
+    en: "Jatani Ali Generation (JAG) Students Association",
   },
   "footer.about": { om: "Waa'ee JAG", en: "About JAG" },
   "footer.guidelines": {

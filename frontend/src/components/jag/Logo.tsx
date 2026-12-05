@@ -25,23 +25,13 @@ export function Logo({
         height={40}
         className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-background"
       />
-      <span className="min-w-0 leading-tight">
-        <span
-          className={cn(
-            "block font-display text-xl font-extrabold",
-            inverted ? "text-primary-foreground" : "text-primary",
-          )}
-        >
-          {t("brand.short")}
-        </span>
-        <span
-          className={cn(
-            "hidden truncate text-[10px] font-medium sm:block",
-            inverted ? "text-primary-foreground/70" : "text-muted-foreground",
-          )}
-        >
-          {t("brand.full")}
-        </span>
+      <span
+        className={cn(
+          "truncate font-display text-xl font-extrabold leading-tight",
+          inverted ? "text-primary-foreground" : "text-primary",
+        )}
+      >
+        {t("brand.short")}
       </span>
     </Link>
   );

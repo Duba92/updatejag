@@ -269,48 +269,33 @@ export function BottomNav() {
 export function SiteFooter() {
   const { t } = useLang();
   return (
-    <footer className="mt-24 bg-primary pb-24 text-primary-foreground md:pb-0">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-3">
-        <div>
-          <Logo inverted />
-          <p className="mt-4 max-w-xs text-sm text-primary-foreground/75">
-            {t("footer.desc")}
-          </p>
-        </div>
-        <div className="text-sm">
-          <p className="font-semibold">JAG</p>
-          <ul className="mt-3 space-y-2 text-primary-foreground/75">
-            <li>
-              <Link to="/about" className="hover:text-primary-foreground">
-                {t("footer.about")}
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/about"
-                hash="guidelines"
-                className="hover:text-primary-foreground"
-              >
-                {t("footer.guidelines")}
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/about"
-                hash="privacy"
-                className="hover:text-primary-foreground"
-              >
-                {t("footer.privacy")}
-              </Link>
-            </li>
-          </ul>
-        </div>
-        <div className="text-sm">
-          <p className="font-semibold">{t("footer.contact")}</p>
-          <p className="mt-3 text-primary-foreground/75">hello@jag.community</p>
+    <footer className="mt-12 bg-primary pb-16 text-primary-foreground md:pb-0">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 md:flex-row md:items-center md:justify-between md:gap-8">
+        <Logo inverted />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-primary-foreground/80">
+          <Link to="/about" className="hover:text-primary-foreground">
+            {t("footer.about")}
+          </Link>
+          <Link
+            to="/about"
+            hash="guidelines"
+            className="hover:text-primary-foreground"
+          >
+            {t("footer.guidelines")}
+          </Link>
+          <Link
+            to="/about"
+            hash="privacy"
+            className="hover:text-primary-foreground"
+          >
+            {t("footer.privacy")}
+          </Link>
+          <span className="text-primary-foreground/70">
+            {t("footer.contact")}: hello@jag.community
+          </span>
         </div>
       </div>
-      <div className="border-t border-primary-foreground/10 py-5 text-center text-xs text-primary-foreground/60">
+      <div className="border-t border-primary-foreground/10 py-3 text-center text-[11px] text-primary-foreground/65">
         © {new Date().getFullYear()} {t("footer.copyright")}
       </div>
     </footer>

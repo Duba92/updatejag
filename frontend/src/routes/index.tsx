@@ -15,7 +15,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { PostCard, PostCardSkeleton } from "@/components/jag/PostCard";
 import { postsQuery } from "@/lib/posts";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { getPublicBanners, getPublicDonationInfo } from "@/lib/app.functions";
 import { useLang } from "@/lib/i18n";
@@ -121,19 +120,6 @@ function Index() {
   });
 
   const { data: posts, isLoading } = useQuery(postsQuery({ limit: 30 }));
-  const { data: stats } = useQuery({
-    queryKey: ["stats"],
-    queryFn: async () => {
-      const [p, s] = await Promise.all([
-        supabase
-          .from("posts")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "published"),
-        supabase.from("profiles").select("id", { count: "exact", head: true }),
-      ]);
-      return { posts: p.count ?? 0, students: s.count ?? 0 };
-    },
-  });
   const featured = posts?.filter((p) => p.featured) ?? [];
   const latest = posts?.slice(0, 6) ?? [];
 
@@ -201,27 +187,22 @@ function Index() {
             </>
           )}
         </div>
-        <div className="mx-auto max-w-6xl px-4 pb-8 pt-2 sm:px-6 md:pb-12 md:pt-4">
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:gap-10 animate-rise">
+        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 md:py-5">
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] md:items-center md:gap-8 animate-rise">
             <div className="min-w-0">
-              <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+              <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl lg:text-4xl">
                 {t("brand.heroTitle")}
               </h1>
-              <p className="mt-3 max-w-xl font-display text-xl font-semibold leading-snug md:text-2xl">
+              <p className="mt-1.5 max-w-xl font-display text-base font-semibold leading-snug md:text-lg">
                 {t("hero.tagline")}
               </p>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-banner-foreground/85 md:text-base">
+              <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-banner-foreground/85 md:text-sm">
                 {t("hero.desc")}
               </p>
             </div>
             <div className="min-w-0">
-              <div className="grid min-w-0 gap-2 sm:max-w-sm md:ml-auto md:w-full">
-                <Button
-                  variant="hero"
-                  size="lg"
-                  className="h-11 rounded-md"
-                  asChild
-                >
+              <div className="flex flex-wrap items-center gap-2 md:justify-end">
+                <Button variant="hero" size="sm" className="rounded-md" asChild>
                   <Link
                     to="/explore"
                     search={{ q: "", tab: "all", sort: "latest" }}
@@ -231,8 +212,8 @@ function Index() {
                 </Button>
                 <Button
                   variant="brand"
-                  size="lg"
-                  className="h-11 rounded-md"
+                  size="sm"
+                  className="rounded-md"
                   asChild
                 >
                   <Link to="/create">{t("hero.share")}</Link>
@@ -240,8 +221,8 @@ function Index() {
                 <Button
                   type="button"
                   variant="outline"
-                  size="lg"
-                  className="h-11 rounded-md border-banner-foreground/40 bg-banner/30 text-banner-foreground hover:bg-banner-foreground/15 hover:text-banner-foreground"
+                  size="sm"
+                  className="rounded-md border-banner-foreground/40 bg-banner/30 text-banner-foreground hover:bg-banner-foreground/15 hover:text-banner-foreground"
                   onClick={() => setDonateOpen(true)}
                 >
                   <CreditCard /> {t("hero.donate")}
@@ -249,29 +230,11 @@ function Index() {
                 {ready && !user && (
                   <Link
                     to="/auth"
-                    className="justify-self-center py-2 text-sm font-semibold underline underline-offset-4"
+                    className="px-2 py-1 text-xs font-semibold underline underline-offset-4"
                   >
                     {t("hero.join")}
                   </Link>
                 )}
-              </div>
-              <div className="mt-4 grid max-w-sm grid-cols-2 gap-4 border-t border-banner-foreground/25 pt-4 text-xs md:ml-auto md:w-full">
-                <div className="min-w-0">
-                  <p className="font-display text-2xl font-bold">
-                    {stats?.posts ?? "—"}
-                  </p>
-                  <p className="text-banner-foreground/80">
-                    {t("stats.posts")}
-                  </p>
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-2xl font-bold">
-                    {stats?.students ?? "—"}
-                  </p>
-                  <p className="text-banner-foreground/80">
-                    {t("stats.students")}
-                  </p>
-                </div>
               </div>
             </div>
           </div>
