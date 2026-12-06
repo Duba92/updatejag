@@ -202,14 +202,6 @@ function Index() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 md:justify-end">
-                <Button variant="hero" size="sm" className="rounded-md" asChild>
-                  <Link
-                    to="/explore"
-                    search={{ q: "", tab: "all", sort: "latest" }}
-                  >
-                    {t("hero.explore")} <ArrowRight />
-                  </Link>
-                </Button>
                 <Button
                   variant="brand"
                   size="sm"

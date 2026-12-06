@@ -9,6 +9,7 @@ import {
   LogOut,
   PenSquare,
   Search,
+  Send,
   Settings,
   ShieldCheck,
   User,
@@ -290,9 +291,15 @@ export function SiteFooter() {
           >
             {t("footer.privacy")}
           </Link>
-          <span className="text-primary-foreground/70">
-            {t("footer.contact")}: hello@jag.community
-          </span>
+          <a
+            href="https://t.me/JAG12D"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-primary-foreground/30 bg-primary-foreground/10 px-2.5 py-1 font-semibold text-primary-foreground transition hover:bg-primary-foreground/20"
+          >
+            <Send className="h-3 w-3" />
+            {t("footer.contact")}
+          </a>
         </div>
       </div>
       <div className="border-t border-primary-foreground/10 py-3 text-center text-[11px] text-primary-foreground/65">
