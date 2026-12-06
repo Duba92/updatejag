@@ -640,3 +640,40 @@ export async function deleteAppPost(postId: string) {
   if (cleanupFailed)
     throw new Error("The post was deleted, but some media files could not be removed.");
 }
+
+export async function recordAppPostView(postId: string) {
+  const { data: post, error: fetchError } = await supabaseAdmin
+    .from("posts")
+    .select("id, status, view_count")
+    .eq("id", postId)
+    .maybeSingle();
+  throwOnError(fetchError);
+  if (!post || post.status !== "published") {
+    return { viewCount: post?.view_count ?? 0 };
+  }
+
+  const { error: rpcError } = await supabaseAdmin.rpc("increment_view", {
+    _post_id: postId,
+  });
+
+  if (rpcError) {
+    const fallbackNext = (post.view_count ?? 0) + 1;
+    const { data: updatedFallback, error: updateError } = await supabaseAdmin
+      .from("posts")
+      .update({ view_count: fallbackNext })
+      .eq("id", postId)
+      .eq("status", "published")
+      .select("view_count")
+      .maybeSingle();
+    throwOnError(updateError);
+    return { viewCount: updatedFallback?.view_count ?? fallbackNext };
+  }
+
+  const { data: updated, error: readError } = await supabaseAdmin
+    .from("posts")
+    .select("view_count")
+    .eq("id", postId)
+    .maybeSingle();
+  throwOnError(readError);
+  return { viewCount: updated?.view_count ?? (post.view_count ?? 0) + 1 };
+}

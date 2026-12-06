@@ -211,3 +211,10 @@ export const deletePost = createServerFn({ method: "POST" })
     const { deleteAppPost } = await import("@backend/app-data.server");
     return deleteAppPost(data.postId);
   });
+
+export const recordPostView = createServerFn({ method: "POST" })
+  .validator((input) => z.object({ postId: uuid }).parse(input))
+  .handler(async ({ data }) => {
+    const { recordAppPostView } = await import("@backend/app-data.server");
+    return recordAppPostView(data.postId);
+  });

@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Bookmark, Eye, Heart, Pencil, Share2, Trash2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
   deletePost,
   getMyInteractions,
+  recordPostView,
   togglePostInteraction,
 } from "@/lib/app.functions";
 import { translateCategory, useLang } from "@/lib/i18n";
@@ -16,6 +16,7 @@ import {
   authorName,
   authorSchool,
   postQuery,
+  type Post,
 } from "@/lib/posts";
 import { cleanHtml } from "@/lib/sanitize";
 import { Button } from "@/components/ui/button";
@@ -53,10 +54,28 @@ function PostPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: post, isLoading } = useQuery(postQuery(id));
+  const countedIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    supabase.rpc("increment_view", { _post_id: id });
-  }, [id]);
+    if (countedIdRef.current === id) return;
+    countedIdRef.current = id;
+    let active = true;
+    void recordPostView({ data: { postId: id } })
+      .then((res) => {
+        if (!active) return;
+        qc.setQueryData<Post | null>(["post", id], (prev) =>
+          prev ? { ...prev, view_count: res.viewCount } : prev,
+        );
+        void qc.invalidateQueries({ queryKey: ["post", id] });
+        void qc.invalidateQueries({ queryKey: ["posts"] });
+      })
+      .catch(() => {
+        /* ignore transient view count errors */
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, qc]);
   useEffect(() => {
     if (post) document.title = `${post.title} — JAG`;
   }, [post]);
