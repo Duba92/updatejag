@@ -1655,6 +1655,100 @@ export async function deleteMemberAccountByAdmin(input: { targetUserId: string }
   };
 }
 
+export async function setMemberAdminRoleByAdmin(input: {
+  targetUserId: string;
+  makeAdmin: boolean;
+}) {
+  const currentAdmin = await requireAppAdminUser();
+
+  if (!input.makeAdmin && input.targetUserId === currentAdmin.id) {
+    throw new Error(
+      "You cannot change your own administrator role. Another administrator can change it.",
+    );
+  }
+
+  const [
+    { data: account, error: accErr },
+    { data: profile, error: profErr },
+    { data: targetRoles, error: targetRolesErr },
+    { data: adminRoles, error: adminRolesErr },
+  ] = await Promise.all([
+    supabaseAdmin.from("app_users").select("id").eq("id", input.targetUserId).maybeSingle(),
+    supabaseAdmin
+      .from("profiles")
+      .select("id, full_name")
+      .eq("id", input.targetUserId)
+      .maybeSingle(),
+    supabaseAdmin.from("user_roles").select("id, role").eq("user_id", input.targetUserId),
+    supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin"),
+  ]);
+
+  if (accErr || profErr || targetRolesErr || adminRolesErr) {
+    throw new Error("Could not load member role details.");
+  }
+  if (!account && !profile) {
+    throw new Error("Member account not found.");
+  }
+
+  const memberName = profile?.full_name || "JAG Member";
+  const existingTargetRoles = targetRoles ?? [];
+  const hasAdminRole = existingTargetRoles.some((r) => r.role === "admin");
+  const hasUserRole = existingTargetRoles.some((r) => r.role === "user");
+
+  if (input.makeAdmin) {
+    if (!hasAdminRole) {
+      const { error: insErr } = await supabaseAdmin.from("user_roles").insert({
+        user_id: input.targetUserId,
+        role: "admin",
+      });
+      if (insErr) {
+        throw new Error("Could not assign administrator role.");
+      }
+    }
+    return {
+      ok: true,
+      targetUserId: input.targetUserId,
+      isAdmin: true,
+      memberName,
+    };
+  }
+
+  const adminIds = new Set((adminRoles ?? []).map((r) => r.user_id));
+  if (adminIds.has(input.targetUserId) && adminIds.size <= 1) {
+    throw new Error(
+      "Cannot change the only administrator to member. Add another administrator first.",
+    );
+  }
+
+  if (hasAdminRole) {
+    const { error: delErr } = await supabaseAdmin
+      .from("user_roles")
+      .delete()
+      .eq("user_id", input.targetUserId)
+      .eq("role", "admin");
+    if (delErr) {
+      throw new Error("Could not remove administrator role.");
+    }
+  }
+
+  if (!hasUserRole) {
+    const { error: insUserErr } = await supabaseAdmin.from("user_roles").insert({
+      user_id: input.targetUserId,
+      role: "user",
+    });
+    if (insUserErr) {
+      throw new Error("Could not restore regular member role.");
+    }
+  }
+
+  return {
+    ok: true,
+    targetUserId: input.targetUserId,
+    isAdmin: false,
+    memberName,
+  };
+}
+
 export async function triggerAdminRemindersNow(bypassFrequencyCheck = false) {
   await requireAppAdminUser();
   return runSemesterFeeReminders({ bypassFrequencyCheck });

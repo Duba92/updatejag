@@ -26,6 +26,8 @@ import {
   Send,
   ShieldCheck,
   Trash2,
+  UserMinus,
+  UserPlus,
   Users,
   Wallet,
   XCircle,
@@ -45,6 +47,7 @@ import {
   savePaymentMethods,
   saveSemesterConfig,
   sendTestTelegramMessage,
+  setMemberAdminRole,
   syncTelegramWebhook,
   updateMemberAccount,
   verifyPayment,
@@ -116,6 +119,7 @@ function AdminDashboardPage() {
   const submitMemberPasswordReset = useServerFn(resetMemberPassword);
   const submitMemberUpdate = useServerFn(updateMemberAccount);
   const submitMemberDelete = useServerFn(deleteMemberAccount);
+  const submitSetAdminRole = useServerFn(setMemberAdminRole);
   const triggerReminders = useServerFn(runRemindersNow);
   const triggerOutbox = useServerFn(runOutboxNow);
   const triggerSyncWebhook = useServerFn(syncTelegramWebhook);
@@ -146,6 +150,9 @@ function AdminDashboardPage() {
   const [savingSemester, setSavingSemester] = useState(false);
   const [pmOpen, setPmOpen] = useState(false);
   const [bannersOpen, setBannersOpen] = useState(false);
+  const [adminsOpen, setAdminsOpen] = useState(false);
+  const [adminCandidateSearch, setAdminCandidateSearch] = useState("");
+  const [roleBusyUserId, setRoleBusyUserId] = useState<string | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [bannerBusyId, setBannerBusyId] = useState<string | null>(null);
@@ -480,6 +487,46 @@ function AdminDashboardPage() {
   const failedPostDeliveriesCount = d.postDeliveries.filter(
     (r) => r.status === "FAILED" || r.status === "BLOCKED",
   ).length;
+
+  const adminMembers = d.members.filter((m) => m.isAdmin);
+  const adminSearchQ = adminCandidateSearch.trim().toLowerCase();
+  const adminCandidates = d.members
+    .filter((m) => !m.isAdmin)
+    .filter((m) => {
+      if (!adminSearchQ) return true;
+      const phoneDigits = (m.phone ?? "").replace(/\D/g, "");
+      const qDigits = adminSearchQ.replace(/\D/g, "");
+      const qLocal = qDigits.startsWith("0") ? qDigits.slice(1) : qDigits;
+      return (
+        m.fullName.toLowerCase().includes(adminSearchQ) ||
+        (m.phone ?? "").toLowerCase().includes(adminSearchQ) ||
+        (qLocal.length >= 4 && phoneDigits.includes(qLocal)) ||
+        (m.department ?? "").toLowerCase().includes(adminSearchQ)
+      );
+    });
+
+  const handleChangeAdminRole = async (
+    targetUserId: string,
+    makeAdmin: boolean,
+  ) => {
+    setRoleBusyUserId(targetUserId);
+    try {
+      await submitSetAdminRole({ data: { targetUserId, makeAdmin } });
+      toast.success(
+        makeAdmin ? t("admin.adminsPromoted") : t("admin.adminsDemoted"),
+      );
+      await qc.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      await qc.invalidateQueries({ queryKey: ["admin-access"] });
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Could not update administrator role.",
+      );
+    } finally {
+      setRoleBusyUserId(null);
+    }
+  };
 
   const yearScopedMembers = d.members.filter((m) => {
     if (memberYearFilter === "ALL") return true;
@@ -1526,6 +1573,144 @@ function AdminDashboardPage() {
                 </div>
               )}
             </section>
+
+            <section className="rounded-2xl border bg-card p-4">
+              <Button
+                type="button"
+                variant={adminsOpen ? "secondary" : "outline"}
+                className="h-auto w-full justify-between px-4 py-3 text-left"
+                onClick={() => setAdminsOpen((v) => !v)}
+                aria-expanded={adminsOpen}
+              >
+                <span className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold">
+                      {t("admin.adminsTitle")} ({adminMembers.length})
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      Add admins or change to member
+                    </span>
+                  </span>
+                </span>
+                {adminsOpen ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                )}
+              </Button>
+
+              {adminsOpen && (
+                <div className="mt-4 space-y-4 border-t pt-4">
+                  <p className="text-xs text-muted-foreground">
+                    {t("admin.adminsDesc")}
+                  </p>
+
+                  <div className="space-y-2">
+                    {adminMembers.map((adm) => (
+                      <div
+                        key={adm.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-background p-3 text-sm"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link
+                              to="/profile/$id"
+                              params={{ id: adm.id }}
+                              className="font-bold hover:text-brand hover:underline"
+                            >
+                              {adm.fullName}
+                            </Link>
+                            {adm.isCurrentUser && (
+                              <span className="rounded-md border bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+                                {t("admin.membersYouBadge")}
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {[adm.phone, adm.department]
+                              .filter(Boolean)
+                              .join(" · ") || "JAG administrator"}
+                          </p>
+                        </div>
+                        {!adm.isCurrentUser && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2.5 text-xs"
+                            disabled={
+                              roleBusyUserId !== null ||
+                              adminMembers.length <= 1
+                            }
+                            onClick={() =>
+                              void handleChangeAdminRole(adm.id, false)
+                            }
+                          >
+                            <UserMinus className="h-3.5 w-3.5" />
+                            {t("admin.adminsSetMember")}
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2 border-t pt-3">
+                    <Input
+                      type="search"
+                      value={adminCandidateSearch}
+                      onChange={(e) => setAdminCandidateSearch(e.target.value)}
+                      placeholder={t("admin.adminsAddPlaceholder")}
+                      className="h-8 text-xs"
+                    />
+                    <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
+                      {adminCandidates.length === 0 ? (
+                        <p className="rounded-xl border border-dashed p-3 text-center text-xs text-muted-foreground">
+                          {t("admin.adminsNoCandidates")}
+                        </p>
+                      ) : (
+                        adminCandidates.slice(0, 25).map((candidate) => (
+                          <div
+                            key={candidate.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border bg-background px-3 py-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <Link
+                                to="/profile/$id"
+                                params={{ id: candidate.id }}
+                                className="block truncate font-bold hover:text-brand hover:underline"
+                              >
+                                {candidate.fullName}
+                              </Link>
+                              <p className="truncate text-muted-foreground">
+                                {[candidate.phone, candidate.department]
+                                  .filter(Boolean)
+                                  .join(" · ") || "JAG member"}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="brand"
+                              className="h-7 shrink-0 px-2.5 text-xs"
+                              disabled={roleBusyUserId !== null}
+                              onClick={() =>
+                                void handleChangeAdminRole(candidate.id, true)
+                              }
+                            >
+                              <UserPlus className="h-3.5 w-3.5" />
+                              {t("admin.adminsMakeAdmin")}
+                            </Button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
 
           {/* Right column: Payment Declarations & Unpaid Members */}
@@ -1882,6 +2067,37 @@ function AdminDashboardPage() {
                                     ? t("admin.membersCancelEdit")
                                     : t("admin.membersEditBtn")}
                                 </Button>
+                                {!member.isCurrentUser && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-7 px-2 text-xs"
+                                    disabled={
+                                      roleBusyUserId !== null ||
+                                      (member.isAdmin &&
+                                        adminMembers.length <= 1)
+                                    }
+                                    onClick={() =>
+                                      void handleChangeAdminRole(
+                                        member.id,
+                                        !member.isAdmin,
+                                      )
+                                    }
+                                  >
+                                    {member.isAdmin ? (
+                                      <>
+                                        <UserMinus className="h-3.5 w-3.5" />
+                                        {t("admin.adminsSetMember")}
+                                      </>
+                                    ) : (
+                                      <>
+                                        <UserPlus className="h-3.5 w-3.5" />
+                                        {t("admin.adminsMakeAdmin")}
+                                      </>
+                                    )}
+                                  </Button>
+                                )}
                                 {!member.isCurrentUser && (
                                   <Button
                                     type="button"

@@ -187,6 +187,21 @@ export const deleteMemberAccount = createServerFn({ method: "POST" })
     return deleteMemberAccountByAdmin(data);
   });
 
+export const setMemberAdminRole = createServerFn({ method: "POST" })
+  .validator((input) =>
+    z
+      .object({
+        targetUserId: uuid,
+        makeAdmin: z.boolean(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { setMemberAdminRoleByAdmin } =
+      await import("@backend/telegram/admin.server");
+    return setMemberAdminRoleByAdmin(data);
+  });
+
 export const getMyTelegramStatus = createServerFn({ method: "GET" }).handler(
   async () => {
     const { getMyTelegramOverview } =

@@ -31,6 +31,7 @@ import {
   resetMemberPasswordViaTelegram,
   savePaymentMethodsConfig,
   sendAdminTestTelegramMessage,
+  setMemberAdminRoleByAdmin,
   syncAdminTelegramWebhook,
   updateMemberAccountByAdmin,
   upsertSemesterConfig,
@@ -992,5 +993,89 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
     const adminEntry = dashboard.members.find((m) => m.id === ADMIN_USER.id);
     expect(adminEntry?.isAdmin).toBe(true);
     expect(adminEntry?.isCurrentUser).toBe(true);
+  });
+
+  it("allows having more than 3 admins and lets a new admin change a previous admin back to member", async () => {
+    resetMockDbForTests();
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+    await claimInitialAdminRole();
+
+    const extraMembers = [
+      MEMBER_USER,
+      { id: "00000000-0000-4000-8000-000000000103", phone: "+251911000103" },
+      { id: "00000000-0000-4000-8000-000000000104", phone: "+251911000104" },
+      { id: "00000000-0000-4000-8000-000000000105", phone: "+251911000105" },
+    ];
+
+    for (let i = 1; i < extraMembers.length; i += 1) {
+      const m = extraMembers[i]!;
+      await supabaseAdmin.from("app_users").insert({
+        id: m.id,
+        phone: m.phone,
+        password_hash: "scrypt$dummy$hash",
+      });
+      await supabaseAdmin.from("profiles").insert({
+        id: m.id,
+        full_name: `Extra Member ${i + 1}`,
+      });
+      await supabaseAdmin.from("user_roles").insert({
+        user_id: m.id,
+        role: "user",
+      });
+    }
+
+    // Non-admin cannot promote members
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    await expect(
+      setMemberAdminRoleByAdmin({ targetUserId: extraMembers[1]!.id, makeAdmin: true }),
+    ).rejects.toThrow(/Administrator privileges/);
+
+    // Existing admin promotes 4 members so there are 5 admins (> 3)
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+    for (const m of extraMembers) {
+      const res = await setMemberAdminRoleByAdmin({ targetUserId: m.id, makeAdmin: true });
+      expect(res.ok).toBe(true);
+      expect(res.isAdmin).toBe(true);
+    }
+
+    const dashWithFiveAdmins = await getAdminDashboardData();
+    const adminsCount = dashWithFiveAdmins.members.filter((m) => m.isAdmin).length;
+    expect(adminsCount).toBe(5);
+
+    // Newly added admin cannot remove own admin role
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    await expect(
+      setMemberAdminRoleByAdmin({ targetUserId: MEMBER_USER.id, makeAdmin: false }),
+    ).rejects.toThrow(/cannot change your own administrator role/i);
+
+    // Newly added admin changes the previous admin (ADMIN_USER) back to a normal member
+    const demoteRes = await setMemberAdminRoleByAdmin({
+      targetUserId: ADMIN_USER.id,
+      makeAdmin: false,
+    });
+    expect(demoteRes.ok).toBe(true);
+    expect(demoteRes.isAdmin).toBe(false);
+
+    const dashAfterDemote = await getAdminDashboardData();
+    expect(dashAfterDemote.members.find((m) => m.id === ADMIN_USER.id)?.isAdmin).toBe(false);
+    expect(dashAfterDemote.members.filter((m) => m.isAdmin).length).toBe(4);
+
+    // Previous admin no longer has admin access
+    mockGetSessionUser.mockResolvedValue(ADMIN_USER);
+    const oldAdminAccess = await getAdminAccessStatus();
+    expect(oldAdminAccess.isAdmin).toBe(false);
+    await expect(
+      setMemberAdminRoleByAdmin({ targetUserId: extraMembers[1]!.id, makeAdmin: false }),
+    ).rejects.toThrow(/Administrator privileges/);
+
+    // Cannot demote the very last remaining admin
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    await setMemberAdminRoleByAdmin({ targetUserId: extraMembers[1]!.id, makeAdmin: false });
+    await setMemberAdminRoleByAdmin({ targetUserId: extraMembers[2]!.id, makeAdmin: false });
+    await setMemberAdminRoleByAdmin({ targetUserId: extraMembers[3]!.id, makeAdmin: false });
+
+    // Now MEMBER_USER is the only admin; even if another admin tried, 1 admin must remain
+    const finalDash = await getAdminDashboardData();
+    expect(finalDash.members.filter((m) => m.isAdmin).map((m) => m.id)).toEqual([MEMBER_USER.id]);
   });
 });

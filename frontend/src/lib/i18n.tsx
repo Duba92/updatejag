@@ -1084,6 +1084,38 @@ const dict = {
     om: "Suuraan baanarii dabalataa hin jiru; yeroo ammaa suuraan durtii JAG mul'ataa jira.",
     en: "No custom banner images yet — the default JAG banner is currently shown.",
   },
+  "admin.adminsTitle": {
+    om: "Bulchitoota (Admins)",
+    en: "Administrators",
+  },
+  "admin.adminsDesc": {
+    om: "Bulchitoota barbaachisan (3 ol dabalatee) dabali ykn bulchaa duraanii gara miseensa idileetti jijjiiri.",
+    en: "Add as many administrators as needed (more than 3 supported) or change any other administrator back to a member.",
+  },
+  "admin.adminsAddPlaceholder": {
+    om: "Bulchaa gochuuf maqaa ykn bilbilaan barbaadi…",
+    en: "Search member by name or phone to add as admin…",
+  },
+  "admin.adminsMakeAdmin": {
+    om: "Bulchaa Godhi",
+    en: "Add Admin",
+  },
+  "admin.adminsSetMember": {
+    om: "Gara Miseensaatti Jijjiiri",
+    en: "Change to Member",
+  },
+  "admin.adminsPromoted": {
+    om: "Miseensi gara bulchaatti dabalameera.",
+    en: "Member added as administrator.",
+  },
+  "admin.adminsDemoted": {
+    om: "Bulchaan gara miseensa idileetti jijjiirameera.",
+    en: "Administrator changed to regular member.",
+  },
+  "admin.adminsNoCandidates": {
+    om: "Miseensonni biroon bulchaa ta'uu danda'an hin argamne.",
+    en: "No matching members available to add as admin.",
+  },
 
   "error.notFound": { om: "Fuulli hin argamne", en: "Page not found" },
   "error.notFoundDesc": {
