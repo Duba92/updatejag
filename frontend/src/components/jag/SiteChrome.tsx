@@ -1,8 +1,9 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
+  AlertCircle,
   Bell,
   Compass,
   Home,
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth, useMyProfile } from "@/lib/auth";
 import { getMyUnreadCount } from "@/lib/app.functions";
-import { getMyAdminAccess } from "@/lib/admin.functions";
+import { getMyAdminAccess, getMyTelegramStatus } from "@/lib/admin.functions";
 import { signOutAppUser } from "@/lib/auth.functions";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -200,6 +201,43 @@ export function SiteHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+export function TelegramConnectBanner() {
+  const { user, ready } = useAuth();
+  const { t } = useLang();
+  const { pathname } = useLocation();
+  const loadTelegram = useServerFn(getMyTelegramStatus);
+
+  const q = useQuery({
+    queryKey: ["my-telegram", user?.id],
+    enabled: ready && !!user,
+    queryFn: loadTelegram,
+    refetchOnWindowFocus: true,
+    staleTime: 30_000,
+  });
+
+  if (!ready || !user || pathname === "/settings") return null;
+  if (!q.isSuccess || q.data.linked) return null;
+
+  return (
+    <div
+      role="status"
+      className="border-b border-amber-300/70 bg-amber-50 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+    >
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:text-sm">
+        <p className="flex items-center gap-2 font-medium">
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>{t("settings.tgBannerText")}</span>
+        </p>
+        <Button asChild size="sm" variant="brand" className="h-7 px-3 text-xs">
+          <Link to="/settings" hash="telegram">
+            {t("settings.tgGenerate")}
+          </Link>
+        </Button>
+      </div>
+    </div>
   );
 }
 

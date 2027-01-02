@@ -1831,9 +1831,16 @@ export async function createMyTelegramLinkToken() {
     });
   }
 
+  // Invalidate any previous unused link tokens for this user so only the newest link works
+  await supabaseAdmin
+    .from("telegram_link_tokens")
+    .delete()
+    .eq("profile_id", user.id)
+    .is("used_at", null);
+
   const rawToken = `jag_${randomBytes(12).toString("hex")}`;
   const tokenHash = hashTelegramToken(rawToken);
-  const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+  const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
 
   const { error } = await supabaseAdmin.from("telegram_link_tokens").insert({
     token_hash: tokenHash,
@@ -1851,7 +1858,7 @@ export async function createMyTelegramLinkToken() {
         "Telegram database tables are missing. Run migrations 0006 and 0007 in your Supabase SQL Editor.",
       );
     }
-    throw new Error("Could not generate a Telegram link code.");
+    throw new Error("Could not generate a Telegram connection link.");
   }
 
   const botUsername = await getTelegramBotUsername();

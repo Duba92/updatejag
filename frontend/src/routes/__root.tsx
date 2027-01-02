@@ -22,7 +22,12 @@ import { Label } from "@/components/ui/label";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { changeMyPassword, signOutAppUser } from "@/lib/auth.functions";
 import { LanguageProvider, useLang } from "@/lib/i18n";
-import { BottomNav, SiteFooter, SiteHeader } from "@/components/jag/SiteChrome";
+import {
+  BottomNav,
+  SiteFooter,
+  SiteHeader,
+  TelegramConnectBanner,
+} from "@/components/jag/SiteChrome";
 
 function NotFoundComponent() {
   const { t } = useLang();
@@ -296,6 +301,7 @@ function RootComponent() {
         <LanguageProvider>
           <div className="flex min-h-screen flex-col font-sans">
             <SiteHeader />
+            <TelegramConnectBanner />
             <main className="flex-1">
               <Outlet />
             </main>

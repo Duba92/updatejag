@@ -11,6 +11,8 @@ import {
 import {
   handleTelegramWebhookRequest,
   handleTelegramWebhookUpdate,
+  hashTelegramToken,
+  TELEGRAM_CONNECTED_WELCOME_MESSAGE,
 } from "@backend/telegram/telegram-bot.server";
 import { handleTelegramCronRequest } from "@backend/telegram/telegram-cron.server";
 import {
@@ -28,11 +30,13 @@ import {
   deleteMemberAccountByAdmin,
   getAdminAccessStatus,
   getAdminDashboardData,
+  getMyTelegramOverview,
   resetMemberPasswordViaTelegram,
   savePaymentMethodsConfig,
   sendAdminTestTelegramMessage,
   setMemberAdminRoleByAdmin,
   syncAdminTelegramWebhook,
+  unlinkMyTelegram,
   updateMemberAccountByAdmin,
   upsertSemesterConfig,
   verifyPaymentDeclaration,
@@ -1077,5 +1081,131 @@ describe("JAG Telegram Association Fee & Website Updates Integration", () => {
     // Now MEMBER_USER is the only admin; even if another admin tried, 1 admin must remain
     const finalDash = await getAdminDashboardData();
     expect(finalDash.members.filter((m) => m.isAdmin).map((m) => m.id)).toEqual([MEMBER_USER.id]);
+  });
+
+  it("supports one-click /start link_TOKEN connection, exact welcome message, single-use/expiry, duplicate-link guard, and reconnect", async () => {
+    const OTHER_USER = { id: "00000000-0000-4000-8000-000000000103", phone: "+251911000103" };
+
+    // 1. Generating a second link invalidates the first unused token
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    const firstLink = await createMyTelegramLinkToken();
+    const secondLink = await createMyTelegramLinkToken();
+    expect(secondLink.deepLinkUrl).toBe(
+      `https://t.me/jag_assoc_bot?start=link_${secondLink.token}`,
+    );
+    expect(Date.parse(secondLink.expiresAt) - Date.now()).toBeLessThanOrEqual(10 * 60_000 + 5_000);
+
+    // First (superseded) token fails
+    sentMessages = [];
+    await handleTelegramWebhookUpdate({
+      update_id: 7001,
+      message: {
+        message_id: 1,
+        from: { id: 444001, first_name: "Abebe", username: "abebe_hu" },
+        chat: { id: 444001, type: "private" },
+        text: `/start link_${firstLink.token}`,
+      },
+    });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text).not.toBe(TELEGRAM_CONNECTED_WELCOME_MESSAGE);
+    expect(sentMessages[0]?.text.toLowerCase()).toContain("invalid or has expired");
+    expect((await getMyTelegramOverview()).linked).toBe(false);
+
+    // 2. Valid one-click deep link connects account and sends ONLY the exact welcome message
+    sentMessages = [];
+    await handleTelegramWebhookUpdate({
+      update_id: 7002,
+      message: {
+        message_id: 2,
+        from: { id: 444001, first_name: "Abebe", username: "abebe_hu" },
+        chat: { id: 444001, type: "private" },
+        text: `/start link_${secondLink.token}`,
+      },
+    });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text).toBe(TELEGRAM_CONNECTED_WELCOME_MESSAGE);
+    expect((await getMyTelegramOverview()).linked).toBe(true);
+
+    // 3. Single-use token cannot be replayed
+    sentMessages = [];
+    await handleTelegramWebhookUpdate({
+      update_id: 7003,
+      message: {
+        message_id: 3,
+        from: { id: 444002, first_name: "Replay", username: "replay_user" },
+        chat: { id: 444002, type: "private" },
+        text: `/start link_${secondLink.token}`,
+      },
+    });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text).not.toBe(TELEGRAM_CONNECTED_WELCOME_MESSAGE);
+    const { data: replaySub } = await supabaseAdmin
+      .from("telegram_subscribers")
+      .select("profile_id")
+      .eq("telegram_user_id", "444002")
+      .single();
+    expect(replaySub.profile_id).toBeNull();
+
+    // 4. Duplicate linking prevention: OTHER_USER cannot hijack MEMBER_USER's Telegram account
+    mockGetSessionUser.mockResolvedValue(OTHER_USER);
+    const otherLink = await createMyTelegramLinkToken();
+    sentMessages = [];
+    await handleTelegramWebhookUpdate({
+      update_id: 7004,
+      message: {
+        message_id: 4,
+        from: { id: 444001, first_name: "Abebe", username: "abebe_hu" },
+        chat: { id: 444001, type: "private" },
+        text: `/start link_${otherLink.token}`,
+      },
+    });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text).toContain("already connected to another JAG account");
+    expect((await getMyTelegramOverview()).linked).toBe(false);
+
+    mockGetSessionUser.mockResolvedValue(MEMBER_USER);
+    expect((await getMyTelegramOverview()).linked).toBe(true);
+
+    // 5. Expired token fails without linking or sending the connected welcome message
+    await unlinkMyTelegram();
+    expect((await getMyTelegramOverview()).linked).toBe(false);
+
+    const expiredLink = await createMyTelegramLinkToken();
+    await supabaseAdmin
+      .from("telegram_link_tokens")
+      .update({ expires_at: new Date(Date.now() - 60_000).toISOString() })
+      .eq("token_hash", hashTelegramToken(expiredLink.token));
+
+    sentMessages = [];
+    await handleTelegramWebhookUpdate({
+      update_id: 7005,
+      message: {
+        message_id: 5,
+        from: { id: 444001, first_name: "Abebe", username: "abebe_hu" },
+        chat: { id: 444001, type: "private" },
+        text: `/start link_${expiredLink.token}`,
+      },
+    });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text.toLowerCase()).toContain("expired");
+    expect((await getMyTelegramOverview()).linked).toBe(false);
+
+    // 6. Disconnect & reconnect succeeds with a fresh link
+    const freshLink = await createMyTelegramLinkToken();
+    sentMessages = [];
+    await handleTelegramWebhookUpdate({
+      update_id: 7006,
+      message: {
+        message_id: 6,
+        from: { id: 444001, first_name: "Abebe", username: "abebe_hu" },
+        chat: { id: 444001, type: "private" },
+        text: `/start link_${freshLink.token}`,
+      },
+    });
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]?.text).toBe(TELEGRAM_CONNECTED_WELCOME_MESSAGE);
+    const overviewAfterReconnect = await getMyTelegramOverview();
+    expect(overviewAfterReconnect.linked).toBe(true);
+    expect(overviewAfterReconnect.subscriber?.telegramUsername).toBe("abebe_hu");
   });
 });

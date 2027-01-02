@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  AlertCircle,
   Camera,
+  CheckCircle2,
   ExternalLink,
   KeyRound,
+  Loader2,
   MessageCircle,
   Unlink,
 } from "lucide-react";
@@ -72,16 +75,57 @@ function Settings() {
     confirmPassword: "",
   });
   const [pwBusy, setPwBusy] = useState(false);
-  const [linkPayload, setLinkPayload] = useState<{
-    token: string;
-    deepLinkUrl: string | null;
+  const [pendingLink, setPendingLink] = useState<{
+    deepLinkUrl: string;
+    expiresAt: string;
   } | null>(null);
+  const [tgError, setTgError] = useState<string | null>(null);
 
   const tgQuery = useQuery({
     queryKey: ["my-telegram", user?.id],
     enabled: !!user,
     queryFn: loadTelegram,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      pendingLink && !query.state.data?.linked ? 2500 : false,
   });
+
+  const isTgLinked = !!tgQuery.data?.linked;
+  const refetchTelegram = tgQuery.refetch;
+
+  useEffect(() => {
+    if (!pendingLink) return;
+    if (isTgLinked) {
+      setPendingLink(null);
+      setTgError(null);
+      toast.success(t("settings.tgConnectedToast"));
+      return;
+    }
+
+    const remainingMs = Date.parse(pendingLink.expiresAt) - Date.now();
+    if (remainingMs <= 0) {
+      setPendingLink(null);
+      setTgError(t("settings.tgExpired"));
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setPendingLink(null);
+      setTgError(t("settings.tgExpired"));
+    }, remainingMs);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void refetchTelegram();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [pendingLink, isTgLinked, refetchTelegram, t]);
 
   useEffect(() => {
     if (!me) return;
@@ -297,7 +341,10 @@ function Settings() {
         </Button>
       </form>
 
-      <section className="mt-10 rounded-2xl border bg-card p-6">
+      <section
+        id="telegram"
+        className="mt-10 scroll-mt-20 rounded-2xl border bg-card p-6"
+      >
         <div className="flex items-start gap-3">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
             <MessageCircle className="h-5 w-5" />
@@ -331,12 +378,15 @@ function Settings() {
           </div>
         )}
 
-        <div className="mt-4">
+        <div className="mt-4 space-y-3">
           {tg?.linked && tg.subscriber ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-4 text-sm">
               <div>
-                <p className="font-semibold">
-                  {t("settings.tgLinked")}:{" "}
+                <p className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{t("settings.tgLinked")}</span>
+                </p>
+                <p className="mt-0.5 text-xs font-medium">
                   {tg.subscriber.telegramUsername
                     ? `@${tg.subscriber.telegramUsername}`
                     : tg.subscriber.firstName || "Telegram account"}
@@ -356,17 +406,19 @@ function Settings() {
                 disabled={tgBusy}
                 onClick={async () => {
                   setTgBusy(true);
+                  setTgError(null);
                   try {
                     await unlinkTelegram();
-                    setLinkPayload(null);
+                    setPendingLink(null);
                     toast.success(t("settings.tgUnlinked"));
                     await qc.invalidateQueries({ queryKey: ["my-telegram"] });
                   } catch (error) {
-                    toast.error(
+                    const msg =
                       error instanceof Error
                         ? error.message
-                        : "Failed to unlink Telegram.",
-                    );
+                        : "Failed to disconnect Telegram.";
+                    setTgError(msg);
+                    toast.error(msg);
                   } finally {
                     setTgBusy(false);
                   }
@@ -377,56 +429,133 @@ function Settings() {
             </div>
           ) : (
             <div className="space-y-3">
+              {tgQuery.isError ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-medium text-destructive"
+                >
+                  <span className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {t("settings.tgLoadError")}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void tgQuery.refetch()}
+                  >
+                    {t("error.tryAgain")}
+                  </Button>
+                </div>
+              ) : !tgQuery.isLoading ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 rounded-xl border border-amber-300/70 bg-amber-50 p-3.5 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <div>
+                    <p className="font-semibold">
+                      {t("settings.tgNotConnectedTitle")}
+                    </p>
+                    <p className="mt-0.5 text-xs text-amber-900/80 dark:text-amber-200/80">
+                      {t("settings.tgNotConnectedDesc")}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
               <Button
                 type="button"
-                variant="outline"
+                variant="brand"
                 disabled={tgBusy}
                 onClick={async () => {
                   setTgBusy(true);
+                  setTgError(null);
                   try {
                     const res = await generateLinkCode();
-                    setLinkPayload({
-                      token: res.token,
+                    if (!res.deepLinkUrl) {
+                      const msg = t("settings.tgNotConfigured");
+                      setTgError(msg);
+                      toast.error(msg);
+                      return;
+                    }
+                    setPendingLink({
                       deepLinkUrl: res.deepLinkUrl,
+                      expiresAt: res.expiresAt,
                     });
                     toast.success(t("settings.tgGeneratedToast"));
+
+                    // Trigger opening the bot via an anchor element instead of window.open
+                    const anchor = document.createElement("a");
+                    anchor.href = res.deepLinkUrl;
+                    anchor.target = "_blank";
+                    anchor.rel = "noopener noreferrer";
+                    document.body.appendChild(anchor);
+                    anchor.click();
+                    anchor.remove();
                   } catch (error) {
-                    toast.error(
+                    const msg =
                       error instanceof Error
                         ? error.message
-                        : "Could not generate link code.",
-                    );
+                        : "Could not connect Telegram. Please try again.";
+                    setTgError(msg);
+                    toast.error(msg);
                   } finally {
                     setTgBusy(false);
                   }
                 }}
               >
+                {tgBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <MessageCircle className="h-4 w-4" />
+                )}
                 {tgBusy ? t("settings.tgGenerating") : t("settings.tgGenerate")}
               </Button>
 
-              {linkPayload && (
+              {pendingLink && (
                 <div className="rounded-xl border bg-background p-4 text-sm">
-                  <p className="font-semibold">{t("settings.tgStepTitle")}</p>
+                  <p className="flex items-center gap-2 font-semibold">
+                    <Loader2 className="h-4 w-4 animate-spin text-brand" />
+                    <span>{t("settings.tgStepTitle")}</span>
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {t("settings.tgStepDesc")}
                   </p>
-                  <code className="mt-2 block select-all rounded-lg bg-muted px-3 py-2 text-xs font-bold">
-                    /link {linkPayload.token}
-                  </code>
-                  {linkPayload.deepLinkUrl && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     <a
-                      href={linkPayload.deepLinkUrl}
+                      href={pendingLink.deepLinkUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-brand hover:underline"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-xs font-bold text-brand-foreground hover:opacity-90"
                     >
                       {t("settings.tgOpenDirect")}{" "}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
-                  )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setPendingLink(null);
+                        setTgError(null);
+                      }}
+                    >
+                      {t("settings.tgCancel")}
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
+          )}
+
+          {tgError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+            >
+              {tgError}
+            </p>
           )}
         </div>
       </section>

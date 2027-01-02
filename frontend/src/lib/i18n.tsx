@@ -454,7 +454,14 @@ const dict = {
   },
   "settings.tgContribution": { om: "Gumaacha", en: "Contribution" },
   "settings.tgAdminNote": { om: "Yaada bulchaa", en: "Admin note" },
-  "settings.tgLinked": { om: "Walqunnameera", en: "Linked" },
+  "settings.tgLinked": {
+    om: "Telegram Walqunnameera",
+    en: "Telegram Connected",
+  },
+  "settings.tgConnectedToast": {
+    om: "Telegram milkaa'inaan walqunnameera!",
+    en: "Telegram Connected!",
+  },
   "settings.tgActive": {
     om: "Beeksisi hojii irra jira",
     en: "Notifications active",
@@ -467,31 +474,59 @@ const dict = {
     om: "Bootni Telegram keessatti cufameera. Banii /start ergi.",
     en: "Bot was blocked in Telegram. Unblock and send /start to resume.",
   },
-  "settings.tgUnlink": { om: "Addaan kuti", en: "Unlink" },
+  "settings.tgUnlink": { om: "Addaan kuti", en: "Disconnect" },
   "settings.tgUnlinked": {
     om: "Akkaawuntiin Telegram addaan citeera",
-    en: "Telegram account unlinked",
+    en: "Telegram disconnected",
   },
   "settings.tgGenerate": {
-    om: "Koodii walquunnamtii Telegram uumi",
-    en: "Generate Telegram Link Code",
+    om: "Telegram Walqunnamsiisi",
+    en: "Connect Telegram",
   },
-  "settings.tgGenerating": { om: "Uumamaa jira…", en: "Generating…" },
+  "settings.tgGenerating": { om: "Banamaa jira…", en: "Connecting…" },
   "settings.tgGeneratedToast": {
-    om: "Koodiin walquunnamtii uumameera (daqiiqaa 15f hojjeta)",
-    en: "Linking code generated (valid for 15 minutes)",
+    om: "Walqunnamtii xumuruuf Telegram keessatti START cuqaasi",
+    en: "Press START in Telegram to finish connecting",
   },
   "settings.tgStepTitle": {
-    om: "Tarkaanfii tokkoon walqunnamsiisi:",
-    en: "Connect in 1 step:",
+    om: "Telegram keessatti START cuqaasi",
+    en: "Press START in Telegram to finish connecting",
   },
   "settings.tgStepDesc": {
-    om: "Ajaja kana gara boota Telegram JAG ergi (daqiiqaa 15f hojjeta):",
-    en: "Send this command to the JAG Telegram bot (valid for 15 minutes):",
+    om: "Akkuma Telegram keessatti START cuqaasteen fuulli kun ofumaan Telegram Walqunnameera jedhee agarsiisa.",
+    en: "This page will automatically update to Telegram Connected once you press START.",
   },
   "settings.tgOpenDirect": {
-    om: "Kallattiin Telegram keessatti bani",
-    en: "Open directly in Telegram",
+    om: "Telegram Bani",
+    en: "Open Telegram",
+  },
+  "settings.tgCancel": {
+    om: "Haqi",
+    en: "Cancel",
+  },
+  "settings.tgExpired": {
+    om: "Liinkiin walquunnamtii kun yeroon isaa darbeera. Irra deebi'ii 'Telegram Walqunnamsiisi' cuqaasi.",
+    en: "This connection link expired. Please click Connect Telegram to try again.",
+  },
+  "settings.tgNotConfigured": {
+    om: "Bootni Telegram ammaaf hin qophoofne. Bulchaa quunnami.",
+    en: "The Telegram bot is not configured yet. Please contact an administrator.",
+  },
+  "settings.tgNotConnectedTitle": {
+    om: "Telegram Hin Walqunnamne",
+    en: "Telegram Not Connected",
+  },
+  "settings.tgNotConnectedDesc": {
+    om: "Beeksisa barbaachisaa JAG argachuuf 'Telegram Walqunnamsiisi' cuqaasii Telegram keessatti START jedhi.",
+    en: "Your Telegram account is not connected yet. Click Connect Telegram and press START in Telegram to receive important JAG notifications.",
+  },
+  "settings.tgBannerText": {
+    om: "Telegram kee hin walqunnamne. Beeksisa JAG argachuuf amma walqunnamsiisi.",
+    en: "Telegram is not connected. Connect now to receive JAG notifications.",
+  },
+  "settings.tgLoadError": {
+    om: "Haala Telegram fe'uu hin dandeenye. Irra deebi'ii yaali.",
+    en: "Could not check your Telegram connection status. Please try again.",
   },
 
   "profile.notFound": {

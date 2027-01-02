@@ -56,6 +56,16 @@ export type TelegramUpdate = {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const TELEGRAM_CONNECTED_WELCOME_MESSAGE = [
+  "👋 Welcome to JAG!",
+  "",
+  "Your Telegram account has been successfully connected to your JAG account.",
+  "",
+  "You will now receive important JAG notifications directly on Telegram.",
+  "",
+  "Thank you for joining JAG Students Association!",
+].join("\n");
+
 export function hashTelegramToken(rawToken: string): string {
   return createHash("sha256").update(rawToken).digest("base64");
 }
@@ -173,7 +183,7 @@ async function linkSubscriberWithToken(
     return {
       ok: false,
       message:
-        "That linking code does not look valid. Generate a new code in your JAG Settings page.",
+        "This connection link is invalid. Please open your JAG Settings page and tap Connect Telegram to try again.",
     };
   }
 
@@ -190,10 +200,47 @@ async function linkSubscriberWithToken(
     return {
       ok: false,
       message:
-        "This linking code is invalid or expired. Please generate a fresh linking code from your JAG Settings page.",
+        "This connection link is invalid or has expired. Please return to your JAG Settings page and tap Connect Telegram to get a fresh link.",
     };
   }
 
+  // Prevent one Telegram account from being linked to multiple unauthorized JAG accounts
+  const { data: currentSub, error: currentSubErr } = await supabaseAdmin
+    .from("telegram_subscribers")
+    .select("id, profile_id")
+    .eq("id", subscriberId)
+    .maybeSingle();
+
+  if (currentSubErr) throw new Error(currentSubErr.message);
+
+  if (currentSub?.profile_id && currentSub.profile_id !== tokenRow.profile_id) {
+    return {
+      ok: false,
+      message:
+        "This Telegram account is already connected to another JAG account. Please disconnect it from that account in Settings first.",
+    };
+  }
+
+  // Atomically consume the single-use token before applying the link
+  const now = new Date().toISOString();
+  const { data: claimedToken, error: claimErr } = await supabaseAdmin
+    .from("telegram_link_tokens")
+    .update({ used_at: now })
+    .eq("token_hash", tokenHash)
+    .is("used_at", null)
+    .select("token_hash")
+    .maybeSingle();
+
+  if (claimErr) throw new Error(claimErr.message);
+  if (!claimedToken) {
+    return {
+      ok: false,
+      message:
+        "This connection link has already been used. Please return to your JAG Settings page and tap Connect Telegram if you need to reconnect.",
+    };
+  }
+
+  // Allow the same JAG member to reconnect using a different Telegram chat
   const { data: previousLinked } = await supabaseAdmin
     .from("telegram_subscribers")
     .select("id")
@@ -204,33 +251,26 @@ async function linkSubscriberWithToken(
   if (previousLinked) {
     await supabaseAdmin
       .from("telegram_subscribers")
-      .update({ profile_id: null, updated_at: new Date().toISOString() })
+      .update({ profile_id: null, updated_at: now })
       .eq("id", previousLinked.id);
   }
 
-  const now = new Date().toISOString();
   const { error: subErr } = await supabaseAdmin
     .from("telegram_subscribers")
     .update({ profile_id: tokenRow.profile_id, updated_at: now })
     .eq("id", subscriberId);
 
-  if (subErr) throw new Error(subErr.message);
+  if (subErr) {
+    await supabaseAdmin
+      .from("telegram_link_tokens")
+      .update({ used_at: null })
+      .eq("token_hash", tokenHash);
+    throw new Error(subErr.message);
+  }
 
-  await supabaseAdmin
-    .from("telegram_link_tokens")
-    .update({ used_at: now })
-    .eq("token_hash", tokenHash);
-
-  const { data: profile } = await supabaseAdmin
-    .from("profiles")
-    .select("full_name")
-    .eq("id", tokenRow.profile_id)
-    .maybeSingle();
-
-  const name = profile?.full_name || "JAG Member";
   return {
     ok: true,
-    message: `✅ Your Telegram account is now linked to your JAG profile (${name}).`,
+    message: TELEGRAM_CONNECTED_WELCOME_MESSAGE,
   };
 }
 
@@ -600,30 +640,32 @@ export async function handleTelegramWebhookUpdate(update: TelegramUpdate): Promi
 
     if (command === "/start") {
       const subscriber = await upsertTelegramSubscriber(from, chatId, { reactivate: true });
-      let linkReply = "";
       if (arg.startsWith("link_")) {
         const token = arg.slice("link_".length);
         const linked = await linkSubscriberWithToken(subscriber.id, token);
-        linkReply = `\n\n${linked.message}`;
+        await sendTelegramMessage({
+          chatId,
+          text: linked.message,
+        });
+        return { ok: true };
       }
 
       const greetingName = from.first_name || "JAG member";
       await sendTelegramMessage({
         chatId,
-        text:
-          [
-            `👋 Welcome to JAG Students Association Bot, ${greetingName}!`,
-            "",
-            "You are now registered to receive:",
-            "• Automatic updates when new stories & announcements are published on JAG",
-            "• Semester association contribution reminders",
-            "",
-            "Available commands:",
-            "/status — Check your current semester contribution status",
-            "/link <code or token> — Connect this Telegram chat to your JAG website profile",
-            "/stop — Pause Telegram notifications",
-            "/help — Show help",
-          ].join("\n") + linkReply,
+        text: [
+          `👋 Welcome to JAG Students Association Bot, ${greetingName}!`,
+          "",
+          "You are now registered to receive:",
+          "• Automatic updates when new stories & announcements are published on JAG",
+          "• Semester association contribution reminders",
+          "",
+          "Available commands:",
+          "/status — Check your current semester contribution status",
+          "/link <code or token> — Connect this Telegram chat to your JAG website profile",
+          "/stop — Pause Telegram notifications",
+          "/help — Show help",
+        ].join("\n"),
       });
       return { ok: true };
     }
@@ -634,7 +676,7 @@ export async function handleTelegramWebhookUpdate(update: TelegramUpdate): Promi
       if (!arg) {
         await sendTelegramMessage({
           chatId,
-          text: `To link your JAG profile, open Settings on ${getAppBaseUrl()}/settings, generate a Telegram link code, and send:\n/link YOUR_CODE`,
+          text: `To connect your JAG account in one click, open Settings on ${getAppBaseUrl()}/settings and tap Connect Telegram.`,
         });
         return { ok: true };
       }
